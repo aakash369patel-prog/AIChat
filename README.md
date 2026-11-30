@@ -1,12 +1,12 @@
 # AI Chat Board
 
-Full-stack chat application: **React (Vite) + Laravel API + MySQL + Google Gemini + Sanctum + Axios + Tailwind CSS**.
+Full-stack chat application: **React (Vite) + Laravel API + MySQL + Gemini (OpenAI fallback) + Sanctum + Axios + Tailwind CSS**.
 
 ## Project structure
 
 | Path | Purpose |
 |------|---------|
-| `backend/` | Laravel REST API, Gemini integration, Sanctum auth |
+| `backend/` | Laravel REST API, Gemini/OpenAI integration, Sanctum auth |
 | `frontend/` | React SPA (ChatGPT-style UI) |
 
 ## Prerequisites
@@ -17,8 +17,6 @@ Full-stack chat application: **React (Vite) + Laravel API + MySQL + Google Gemin
 - [Google AI Studio](https://aistudio.google.com/apikey) API key for Gemini
 
 ## Step 1 — MySQL database
-
-Create the database (phpMyAdmin or CLI):
 
 ```sql
 CREATE DATABASE ai_chat_board CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -33,35 +31,47 @@ cd c:\xampp\htdocs\AIChat\backend
 Edit `.env`:
 
 - Set `DB_*` for your MySQL user/password
-- Set `GEMINI_API_KEY=your_key_here` (never commit real keys)
-
-Run migrations:
+- Set `GEMINI_API_KEY=your_key_here`
+- Optional: `OPENAI_API_KEY` for admin-configured fallback
+- `FRONTEND_URL` must match your Vite URL (password reset emails)
+- `FREE_PROMPT_LIMIT`, `STARTER_CHAT_LIMIT`, `BILLING_MARKUP_PERCENT` as needed
 
 ```powershell
 php artisan migrate
-```
-
-Start API server:
-
-```powershell
+php artisan db:seed
+php artisan storage:link
 php artisan serve
 ```
 
-API base URL: `http://localhost:8000/api`
+API base: `http://localhost:8000/api`
 
-### Backend API (Sanctum Bearer token)
+### Demo users (`php artisan db:seed`)
+
+Password for all seeded accounts: `Demo@1234`
+
+| Email | Role |
+|-------|------|
+| `admin@aichat.local` | Admin + Pro |
+| `demo@aichat.local` | Free |
+| `starter@aichat.local` | Starter |
+| `pro@aichat.local` | Pro |
+
+### Main API (Sanctum Bearer token)
 
 | Method | Endpoint | Auth |
 |--------|----------|------|
-| POST | `/api/register` | No |
-| POST | `/api/login` | No |
+| POST | `/api/register`, `/api/login` | No |
+| POST | `/api/forgot-password`, `/api/reset-password` | No |
 | POST | `/api/logout` | Yes |
 | GET | `/api/me` | Yes |
-| GET/POST | `/api/conversations` | Yes |
-| GET/PATCH/DELETE | `/api/conversations/{id}` | Yes |
-| POST | `/api/conversations/{id}/messages` | Yes (JSON or `multipart` with optional `attachment`) |
+| GET/PATCH | `/api/account` | Yes |
+| GET | `/api/usage` | Yes |
+| GET/POST | `/api/billing/plans`, `subscribe`, `cancel` | Yes |
+| CRUD | `/api/conversations` | Yes |
+| POST | `/api/conversations/{id}/messages` | Yes (JSON or multipart + `attachment`) |
+| Admin | `/api/admin/*` | Yes + `is_admin` |
 
-Gemini calls run only in `app/Services/GeminiService.php` using `GEMINI_API_KEY` from `.env`. Image mode uses `GEMINI_IMAGE_MODEL` (default `gemini-2.5-flash-image`). Run `php artisan storage:link` once so generated images are served from `/storage`.
+AI keys are managed in Laravel (`.env` or admin **AI credentials**). The React app never receives provider API keys.
 
 ## Step 3 — React frontend
 
@@ -70,7 +80,7 @@ cd c:\xampp\htdocs\AIChat\frontend
 npm install
 ```
 
-Copy `.env.example` to `.env` if needed (`VITE_API_URL=http://localhost:8000/api`).
+Copy `.env.example` to `.env` (`VITE_API_URL`, optional `VITE_SITE_URL`).
 
 ```powershell
 npm run dev
@@ -78,31 +88,36 @@ npm run dev
 
 Open: `http://localhost:5173`
 
+### App routes
+
+| Path | Purpose |
+|------|---------|
+| `/` | Chat (guest can browse; sign-in required to send) |
+| `/login`, `/register` | Auth |
+| `/forgot-password`, `/reset-password` | Password reset |
+| `/account` | User profile & password |
+| `/plans` | Billing (demo checkout) |
+| `/admin` | Admin panel (admins only) |
+
 ## Free tier & billing
 
-- Free users get **3 prompts** by default (`FREE_PROMPT_LIMIT` in `backend/.env`), including **Create image** mode. Change to `2` if you want a 2-prompt trial.
-- After the limit, the UI shows a **credit limit** popup and blocks new messages until upgrade.
-- **Payment plans** page: `/plans` — Gemini-style tiers with **+20% platform fee** (`BILLING_MARKUP_PERCENT`).
-- `POST /api/billing/subscribe` (demo) activates the selected plan without a real payment gateway.
-- **Starter** (`gemini_starter`): chat only, capped prompts (`STARTER_CHAT_LIMIT`, default 100), no images. **Pro / Team**: unlimited chat + images.
+- **Free**: `FREE_PROMPT_LIMIT` (default 3) — lifetime prompt count.
+- **Starter**: monthly prompt window from `subscribed_at` (rolling month), capped by `STARTER_CHAT_LIMIT`, no images.
+- **Pro / Team**: unlimited chat + images (Team copy matches Pro until multi-seat ships).
+- Demo subscribe: `POST /api/billing/subscribe` (no Razorpay/Stripe yet).
+- Cancel: `POST /api/billing/cancel` or UI on `/plans`.
 
-API: `GET /api/usage`, `GET /api/billing/plans`, `POST /api/billing/subscribe`.
+## Password reset (local)
 
-## Step 4 — Test flow
-
-1. Register a new user (or use seeded demo users via `php artisan db:seed` if configured locally).
-2. Click **New Chat**, send a message.
-3. Confirm the assistant reply (requires valid `GEMINI_API_KEY`).
-4. Rename or delete chats from the sidebar hover actions.
-5. Logout and login again; history should load from MySQL.
+With `APP_DEBUG=true`, `POST /api/forgot-password` returns a `reset_url` in the JSON response for convenience. In production, users receive an email (`MAIL_*` config) linking to `/reset-password`.
 
 ## Troubleshooting
 
-- **502 / Gemini errors**: Check `GEMINI_API_KEY` and model name (`GEMINI_MODEL`, default `gemini-2.0-flash`).
-- **CORS**: Update `CORS_ALLOWED_ORIGINS` in `backend/.env` to match your Vite URL.
-- **401**: Clear `localStorage` key `auth_token` and log in again.
+- **502 / Gemini errors**: Check keys and models (`GEMINI_MODEL`, `GEMINI_IMAGE_MODEL`).
+- **CORS**: `CORS_ALLOWED_ORIGINS` in backend `.env`.
+- **401 / deactivated**: Clear `localStorage` `auth_token` and sign in again.
 
 ## Security notes
 
-- API keys stay in Laravel `.env` only.
-- The React app never receives Gemini credentials.
+- Provider API keys stay in Laravel only.
+- Inactive users are blocked at login and on API calls (`active` middleware).

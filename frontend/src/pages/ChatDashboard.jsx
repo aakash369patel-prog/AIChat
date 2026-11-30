@@ -241,6 +241,7 @@ export default function ChatDashboard() {
         onRename={handleRename}
         onDelete={handleDelete}
         user={user}
+        usage={usage}
         onLogout={logout}
         isGuest={!isAuthenticated}
         open={sidebarOpen}

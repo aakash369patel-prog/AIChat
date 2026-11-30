@@ -56,4 +56,24 @@ class BillingController extends Controller
             'user' => $user->fresh(),
         ]);
     }
+
+    public function cancel(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->is_subscribed) {
+            return response()->json(['message' => 'You do not have an active subscription.'], 422);
+        }
+
+        $user->forceFill([
+            'is_subscribed' => false,
+            'subscribed_plan' => null,
+            'subscribed_at' => null,
+        ])->save();
+
+        return response()->json([
+            'message' => 'Subscription cancelled. You are on the free trial limits again.',
+            'user' => $user->fresh(),
+        ]);
+    }
 }

@@ -22,9 +22,20 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      const path = error.config?.url ?? ''
-      if (!path.includes('/login') && !path.includes('/register')) {
+    const path = error.config?.url ?? ''
+    const status = error.response?.status
+    const deactivated =
+      status === 403 &&
+      typeof error.response?.data?.message === 'string' &&
+      error.response.data.message.toLowerCase().includes('deactivated')
+
+    if (status === 401 || deactivated) {
+      if (
+        !path.includes('/login') &&
+        !path.includes('/register') &&
+        !path.includes('/forgot-password') &&
+        !path.includes('/reset-password')
+      ) {
         localStorage.removeItem('auth_token')
         window.dispatchEvent(new CustomEvent('auth:session-expired'))
       }

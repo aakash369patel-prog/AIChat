@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { shouldShowSubscribePlanButton } from '../utils/billingCta'
 
 export default function CreditLimitModal({ open, onClose, usage }) {
   const navigate = useNavigate()
@@ -6,6 +7,7 @@ export default function CreditLimitModal({ open, onClose, usage }) {
   if (!open) return null
 
   const limit = usage?.prompts_limit ?? 3
+  const subscribeCta = shouldShowSubscribePlanButton(usage)
 
   const goToPlans = () => {
     onClose?.()
@@ -27,8 +29,16 @@ export default function CreditLimitModal({ open, onClose, usage }) {
           Credit limit reached
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-300">
-          You have used your <strong className="text-white">{limit} free prompts</strong>. Upgrade to a
-          paid plan to keep chatting.
+          {subscribeCta ? (
+            <>
+              You have used your <strong className="text-white">{limit} free prompts</strong>. Subscribe to
+              a paid plan to keep chatting.
+            </>
+          ) : (
+            <>
+              You have used all prompts in your current billing period. Upgrade your plan to keep chatting.
+            </>
+          )}
         </p>
         {usage && (
           <p className="mt-2 text-xs text-slate-500">
@@ -42,7 +52,7 @@ export default function CreditLimitModal({ open, onClose, usage }) {
             onClick={goToPlans}
             className="flex-1 rounded-lg bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-500"
           >
-            View payment plans
+            {subscribeCta ? 'Subscribe to a plan' : 'View payment plans'}
           </button>
           <button
             type="button"

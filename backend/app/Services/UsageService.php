@@ -4,15 +4,59 @@ namespace App\Services;
 
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 class UsageService
 {
     public function promptCount(User $user): int
     {
-        return Message::query()
+        $query = Message::query()
             ->where('role', 'user')
-            ->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id))
-            ->count();
+            ->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id));
+
+        $periodStart = $this->promptCountPeriodStart($user);
+        if ($periodStart !== null) {
+            $query->where('messages.created_at', '>=', $periodStart);
+        }
+
+        return $query->count();
+    }
+
+    /**
+     * Subscribed plans with a finite chat limit use a rolling monthly window from subscribed_at.
+     * Free tier uses lifetime counts (no period start).
+     */
+    public function promptCountPeriodStart(User $user): ?Carbon
+    {
+        if (! $user->is_subscribed || $user->subscribed_at === null) {
+            return null;
+        }
+
+        $plan = $this->planForUser($user);
+        if ($plan === null) {
+            return null;
+        }
+
+        $limit = $plan['chat_prompt_limit'] ?? null;
+        if ($limit === null) {
+            return null;
+        }
+
+        $anchor = $user->subscribed_at->copy()->startOfSecond();
+        $now = now();
+
+        while ($anchor->copy()->addMonth()->lte($now)) {
+            $anchor->addMonth();
+        }
+
+        return $anchor;
+    }
+
+    public function promptCountPeriodEnd(User $user): ?Carbon
+    {
+        $start = $this->promptCountPeriodStart($user);
+
+        return $start?->copy()->addMonth();
     }
 
     public function freeLimit(): int
@@ -105,6 +149,9 @@ class UsageService
         $limit = $this->chatPromptLimit($user);
         $plan = $this->planForUser($user);
 
+        $periodStart = $this->promptCountPeriodStart($user);
+        $periodEnd = $this->promptCountPeriodEnd($user);
+
         return [
             'is_subscribed' => (bool) $user->is_subscribed,
             'subscribed_plan' => $user->subscribed_plan,
@@ -112,6 +159,9 @@ class UsageService
             'prompts_used' => $used,
             'prompts_limit' => $limit,
             'prompts_remaining' => $this->remaining($user),
+            'prompts_count_scope' => $periodStart ? 'billing_period' : 'lifetime',
+            'prompts_period_start' => $periodStart?->toIso8601String(),
+            'prompts_period_end' => $periodEnd?->toIso8601String(),
             'allows_image' => $this->canUseImage($user),
             'is_unlimited' => $this->hasValidSubscriptionPlan($user) && $limit === null,
             'credit_limit_reached' => ! $this->canSendPrompt($user),

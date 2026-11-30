@@ -59,6 +59,16 @@ export const routes = {
     keywords:
       'ai chatbot pricing, ai chat platform plans, gemini api chat, enterprise ai chatbot, ai assistant subscription',
   },
+  '/account': {
+    title: `Account Settings — ${brand.name}`,
+    description: `Manage your ${brand.name} profile, email, and password.`,
+    keywords: 'ai chat account, profile settings, jp ai',
+  },
+  '/forgot-password': {
+    title: `Forgot Password — ${brand.name}`,
+    description: `Reset your ${brand.name} account password.`,
+    keywords: 'ai chat password reset',
+  },
 }
 
 export function resolveSeo(pathname) {
