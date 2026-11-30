@@ -1,6 +1,11 @@
-/** Single source of truth for product name & tagline (SEO imports this too). */
+/** Single source of truth for product name (SEO imports this too). */
 export const brand = {
-  name: 'JP AI',
-  shortName: 'JP AI',
-  tagline: 'Think Smarter. Ask Anything.',
+  name: 'Jakzen AI',
+  shortName: 'Jakzen AI',
+  /** Wordmark: title case + gradient accent (see BrandLogo). */
+  wordmark: {
+    primary: 'Jakzen',
+    accent: 'Ai',
+  },
+  favicon: '/favicon.svg',
 }

@@ -64,13 +64,8 @@ export default function Sidebar({
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="brand-sidebar-header flex items-start gap-2 border-b border-[var(--chat-border-subtle)] px-3 py-3.5">
-          <BrandLockup
-            size="md"
-            showTagline
-            taglineProminent
-            className="min-w-0 flex-1"
-          />
+        <div className="brand-sidebar-header flex items-start gap-2 border-b border-[var(--chat-border-subtle)] px-3 py-3">
+          <BrandLockup size="sm" className="min-w-0 flex-1" />
           <button
             type="button"
             onClick={onClose}

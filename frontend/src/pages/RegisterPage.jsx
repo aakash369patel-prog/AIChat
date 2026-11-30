@@ -41,7 +41,7 @@ export default function RegisterPage() {
         style={{ boxShadow: 'var(--chat-card-shadow)' }}
       >
         <div className="mb-6">
-          <BrandLockup size="lg" layout="stacked" showTagline taglineProminent className="mb-2" />
+          <BrandLockup size="lg" layout="stacked" className="mb-2" />
           <h1 className="text-xl font-semibold text-[var(--chat-text)]">Create account</h1>
           <p className="mt-1 text-sm text-[var(--chat-text-muted)]">Join {brand.name}</p>
         </div>

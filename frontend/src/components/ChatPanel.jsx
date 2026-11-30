@@ -291,7 +291,7 @@ function UsagePill({ usage, onUpgradeClick }) {
 function EmptyState({ guestMode, isImageMode, onPickSuggestion }) {
   return (
     <div className="mx-auto flex min-h-[min(70vh,32rem)] max-w-2xl flex-col items-center justify-center px-6 py-12 text-center">
-      <BrandLockup size="lg" layout="stacked" showTagline taglineProminent className="mb-8" />
+      <BrandLockup size="lg" layout="stacked" className="mb-8" />
       <h3 className="text-2xl font-semibold tracking-tight text-[var(--chat-text)]">
         How can I help you today?
       </h3>

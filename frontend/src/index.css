@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
-:root,
-[data-theme='dark'] {
+html,
+html[data-theme='dark'] {
   color-scheme: dark;
   --chat-bg: #0c0c0e;
   --chat-surface: #161618;
@@ -28,7 +28,7 @@
   --chat-card-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
 }
 
-[data-theme='light'] {
+html[data-theme='light'] {
   color-scheme: light;
   --chat-bg: #f4f4f5;
   --chat-surface: #ffffff;
@@ -140,18 +140,20 @@
   color: #fff;
 }
 
-/* —— JP AI brand (Plus Jakarta Sans) —— */
-:root,
-[data-theme='dark'] {
+/* —— App brand (Plus Jakarta Sans) —— */
+html,
+html[data-theme='dark'] {
   --brand-cyan: #22d3ee;
   --brand-sky: #38bdf8;
   --brand-blue: #3b82f6;
   --brand-indigo: #6366f1;
   --brand-violet: #a78bfa;
   --brand-fuchsia: #e879f9;
+  /* Inner face on dark logo mark */
+  --brand-mark-face: #030f3f;
 }
 
-[data-theme='light'] {
+html[data-theme='light'] {
   --brand-cyan: #0891b2;
   --brand-sky: #0284c7;
   --brand-blue: #2563eb;
@@ -170,48 +172,86 @@
   }
 }
 
-.brand-mark {
-  overflow: visible;
-  background: linear-gradient(
-    135deg,
-    var(--brand-cyan) 0%,
-    var(--brand-blue) 38%,
-    var(--brand-indigo) 62%,
-    var(--brand-violet) 85%,
-    var(--brand-fuchsia) 100%
-  );
-  background-size: 180% 180%;
-  animation: brand-gradient-flow 10s ease-in-out infinite;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent),
-    0 0 20px color-mix(in srgb, var(--brand-cyan) 35%, transparent),
-    0 4px 14px color-mix(in srgb, var(--brand-blue) 40%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--brand-sky) 50%, transparent);
+.brand-mark-wrap {
+  display: inline-flex;
+  vertical-align: middle;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .brand-mark {
-    animation: none;
-    background-size: 100% 100%;
+.brand-mark-wrap--glow::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    var(--brand-cyan),
+    var(--brand-blue),
+    var(--brand-indigo),
+    var(--brand-fuchsia),
+    var(--brand-cyan)
+  );
+  opacity: 0.75;
+  animation: brand-orbit-spin 4.5s linear infinite;
+}
+
+.brand-mark-wrap--glow .brand-mark {
+  border-radius: inherit;
+}
+
+@keyframes brand-orbit-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.brand-mark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(165deg, color-mix(in srgb, #fff 32%, transparent) 0%, transparent 50%);
-  pointer-events: none;
+html[data-theme='dark'] .brand-mark {
+  --brand-mark-canvas: var(--brand-mark-face);
+  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    var(--brand-cyan) 0%,
+    var(--brand-blue) 42%,
+    var(--brand-indigo) 100%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #fff 12%, transparent),
+    0 4px 14px color-mix(in srgb, var(--brand-indigo) 35%, transparent);
 }
 
-.brand-mark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+html[data-theme='light'] .brand-mark {
+  --brand-mark-canvas: #ffffff;
+  color: var(--brand-blue);
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-blue) 28%, transparent),
+    0 2px 8px color-mix(in srgb, var(--brand-blue) 12%, transparent);
+}
+
+.brand-mark {
+  overflow: hidden;
   border-radius: inherit;
-  box-shadow: inset 0 -8px 16px color-mix(in srgb, #1e1b4b 22%, transparent);
-  pointer-events: none;
+}
+
+.brand-mark-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark-wrap--glow::before {
+    animation: none;
+  }
+}
+
+.brand-lockup-wordmark {
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+html[data-theme='light'] .brand-lockup-wordmark {
+  color: var(--brand-blue);
 }
 
 .brand-mark-jp {
@@ -245,11 +285,6 @@
   text-shadow: 0 0 10px color-mix(in srgb, var(--brand-fuchsia) 45%, transparent);
 }
 
-.brand-mark-sparkle {
-  color: #fff;
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px var(--brand-cyan));
-}
-
 .brand-sidebar-header {
   background: linear-gradient(
     145deg,
@@ -277,15 +312,20 @@
 .brand-word-jp {
   display: inline-flex;
   align-items: center;
-  gap: 0.04em;
+  gap: 0.02em;
   font-weight: 800;
   font-style: italic;
+  padding-right: 0.12em;
 }
 
 .brand-word-letter {
   display: inline-block;
   line-height: 1.2;
   color: var(--chat-text);
+}
+
+.brand-word-letter--last {
+  padding-right: 0.06em;
 }
 
 .brand-word-ai {
@@ -309,91 +349,13 @@
   padding: 0.12em 0 0.06em;
 }
 
-.brand-tagline {
-  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  color: var(--chat-text-muted);
-}
-
-.brand-tagline--prominent {
-  position: relative;
-  max-width: 11.5rem;
-  font-size: 0.7rem;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0.025em;
-  padding: 0.4rem 0.55rem 0.4rem 0.65rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--brand-cyan) 14%, transparent) 0%,
-    color-mix(in srgb, var(--brand-indigo) 12%, transparent) 55%,
-    color-mix(in srgb, var(--brand-fuchsia) 8%, transparent) 100%
-  );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-sky) 22%, transparent),
-    0 2px 10px color-mix(in srgb, var(--brand-indigo) 15%, transparent);
-}
-
-.brand-tagline--prominent::before {
-  content: '';
-  position: absolute;
-  left: 0.35rem;
-  top: 0.35rem;
-  bottom: 0.35rem;
-  width: 3px;
-  border-radius: 3px;
-  background: linear-gradient(
-    180deg,
-    var(--brand-cyan) 0%,
-    var(--brand-indigo) 50%,
-    var(--brand-fuchsia) 100%
-  );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--brand-cyan) 60%, transparent);
-}
-
-.brand-tagline-lead {
-  font-style: italic;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--chat-text) 72%, var(--chat-text-muted));
-}
-
-.brand-tagline-accent {
-  font-weight: 800;
-  font-style: italic;
-  background: linear-gradient(
-    110deg,
-    var(--brand-cyan) 0%,
-    var(--brand-sky) 35%,
-    var(--brand-violet) 70%,
-    var(--brand-fuchsia) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.brand-lockup--stacked .brand-tagline--prominent {
-  max-width: 16rem;
+.brand-lockup--stacked .brand-lockup-title,
+.brand-lockup--stacked .brand-lockup-wordmark {
   text-align: center;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
 }
 
-.brand-lockup--stacked .brand-tagline--prominent::before {
-  left: 0.5rem;
-}
-
-[data-theme='light'] .brand-mark {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
-    0 0 16px color-mix(in srgb, var(--brand-blue) 25%, transparent),
-    0 4px 12px color-mix(in srgb, var(--brand-indigo) 18%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--brand-sky) 35%, transparent);
+.brand-lockup--inline .brand-lockup-title {
+  filter: none;
 }
 
 [data-theme='light'] .brand-lockup-title {
@@ -409,14 +371,6 @@
     145deg,
     color-mix(in srgb, var(--brand-cyan) 8%, var(--chat-surface)) 0%,
     color-mix(in srgb, var(--brand-indigo) 9%, var(--chat-surface)) 100%
-  );
-}
-
-[data-theme='light'] .brand-tagline--prominent {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--brand-cyan) 10%, var(--chat-surface-elevated)) 0%,
-    color-mix(in srgb, var(--brand-indigo) 8%, var(--chat-surface-elevated)) 100%
   );
 }
 
