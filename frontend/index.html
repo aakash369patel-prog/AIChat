@@ -6,11 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Chat with AI using Google Gemini. Free trial prompts, saved conversations, image generation on Pro plans, and secure accounts — a modern conversational AI chatbot platform."
+      content="Jakzen AI — Gemini-powered AI chat online. Free trial prompts, saved conversations, INR Starter/Pro/Team plans, PDF subscription invoices, and AI images on Pro."
     />
     <meta
       name="keywords"
-      content="ai chat, ai chatbot, ai chat online, free ai chat, conversational ai, ai assistant, gemini ai chat, ai chat platform, chatbot platform, enterprise ai chatbot, ai image generator"
+      content="ai chat, ai chatbot, ai chat online, free ai chat, conversational ai, gemini ai chat, jakzen ai, ai chat subscription, ai saas india, enterprise ai chatbot, ai image generator"
     />
     <meta name="author" content="Jakzen AI" />
     <meta name="robots" content="index, follow" />
@@ -24,10 +24,12 @@
     />
     <meta
       property="og:description"
-      content="Chat with AI using Google Gemini. Free trial prompts, conversation history, and image generation on Pro plans."
+      content="Gemini AI chat with free trial prompts, INR subscription plans, PDF invoices, and image generation on Pro and Team."
     />
     <meta property="og:url" content="https://your-domain.com/" />
     <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://your-domain.com/favicon.svg" />
+    <meta property="og:image:alt" content="Jakzen AI — Gemini AI chat platform" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
@@ -35,28 +37,105 @@
     />
     <meta
       name="twitter:description"
-      content="Gemini-powered conversational AI chat with free trial prompts, secure login, and upgradeable plans."
+      content="Chat with Gemini, manage INR subscriptions, and download invoice PDFs — Starter, Pro, and Team plans."
     />
-    <script type="application/ld+json">
+    <meta name="twitter:image" content="https://your-domain.com/favicon.svg" />
+    <script id="jakzen-structured-data" type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Jakzen AI",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web",
-        "description": "Conversational AI chatbot platform powered by Google Gemini with saved chats, billing plans, and optional AI image generation.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD",
-          "description": "Free trial prompts; paid Starter, Pro, and Team plans"
-        },
-        "featureList": [
-          "AI chat with Google Gemini",
-          "Conversation history",
-          "Free tier with prompt limits",
-          "AI image generation on Pro plans",
-          "Secure user accounts"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://your-domain.com/#organization",
+            "name": "Jakzen AI",
+            "url": "https://your-domain.com",
+            "logo": "https://your-domain.com/favicon.svg"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://your-domain.com/#website",
+            "name": "Jakzen AI",
+            "url": "https://your-domain.com",
+            "publisher": { "@id": "https://your-domain.com/#organization" },
+            "inLanguage": "en-US"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://your-domain.com/#webapp",
+            "name": "Jakzen AI",
+            "url": "https://your-domain.com",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "description": "Gemini-powered conversational AI with saved chats, INR billing, PDF invoices, and AI image generation on Pro and Team.",
+            "provider": { "@id": "https://your-domain.com/#organization" },
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Free trial",
+                "price": "0",
+                "priceCurrency": "INR",
+                "description": "Limited free prompts"
+              },
+              {
+                "@type": "Offer",
+                "name": "Starter",
+                "price": "1699",
+                "priceCurrency": "INR",
+                "description": "Monthly chat allowance"
+              },
+              {
+                "@type": "Offer",
+                "name": "Pro",
+                "price": "4199",
+                "priceCurrency": "INR",
+                "description": "Unlimited chat and AI images"
+              },
+              {
+                "@type": "Offer",
+                "name": "Team",
+                "price": "8399",
+                "priceCurrency": "INR",
+                "description": "Team-scale Pro features"
+              }
+            ],
+            "featureList": [
+              "Google Gemini AI chat",
+              "Conversation history",
+              "INR subscription plans",
+              "PDF subscription invoices",
+              "AI image generation on Pro and Team"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://your-domain.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is Jakzen AI free to try?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You get free trial prompts before choosing a paid Starter, Pro, or Team plan in INR."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which plan includes AI image generation?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pro and Team plans include unlimited chat and AI image generation."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I download subscription invoices?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Paid subscribers can download PDF invoices from Profile and Plans."
+                }
+              }
+            ]
+          }
         ]
       }
     </script>
@@ -66,7 +145,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap"
       rel="stylesheet"
     />
-    <title>Jakzen AI</title>
+    <title>Jakzen AI — Free AI Chatbot &amp; Gemini Assistant Online</title>
     <script>
       ;(function () {
         try {

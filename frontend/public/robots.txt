@@ -2,8 +2,12 @@ User-agent: *
 Allow: /
 Allow: /login
 Allow: /register
+Allow: /forgot-password
 
 Disallow: /admin
+Disallow: /account
+Disallow: /plans
+Disallow: /reset-password
 Disallow: /api/
 
 Sitemap: https://your-domain.com/sitemap.xml
