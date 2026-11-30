@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="52" viewBox="0 0 240 52" fill="none" role="img" aria-label="Jakzen AI">
+  <rect x="0" y="6" width="40" height="40" rx="10" fill="#4f46e5"/>
+  <g transform="translate(4 10) scale(0.52)" fill="#fff">
+    <circle cx="24" cy="7" r="2"/>
+    <path d="M24 9v3.25" stroke="#fff" stroke-width="2.25" stroke-linecap="round"/>
+    <path d="M13.5 13.25h21c3.45 0 6.25 2.8 6.25 6.25v10.5c0 3.45-2.8 6.25-6.25 6.25h-3.85L18.5 41v-5.45h-5c-3.45 0-6.25-2.8-6.25-6.25v-10.5c0-3.45 2.8-6.25 6.25-6.25Z"/>
+    <ellipse cx="24" cy="24.5" rx="9.25" ry="7.25" fill="#4f46e5"/>
+    <circle cx="19.75" cy="24.5" r="2.35"/>
+    <circle cx="28.25" cy="24.5" r="2.35"/>
+  </g>
+  <text x="52" y="33" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#312e81">Jakzen</text>
+  <text x="138" y="33" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#6366f1">AI</text>
+</svg>

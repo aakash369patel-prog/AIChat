@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="112" viewBox="0 0 280 56" fill="none">
+  <rect x="0.5" y="5.5" width="45" height="45" rx="11" fill="#ffffff" stroke="#c7d2fe"/>
+  <g transform="translate(8 13.25) scale(0.667)">
+    <circle cx="24" cy="7" r="2" fill="#030f3f"/>
+    <path d="M24 9v3.25" stroke="#030f3f" stroke-width="2.25" stroke-linecap="round"/>
+    <path fill="#030f3f" d="M13.5 13.25h21c3.45 0 6.25 2.8 6.25 6.25v10.5c0 3.45-2.8 6.25-6.25 6.25h-3.85L18.5 41v-5.45h-5c-3.45 0-6.25-2.8-6.25-6.25v-10.5c0-3.45 2.8-6.25 6.25-6.25Z"/>
+    <ellipse cx="24" cy="24.5" rx="9.25" ry="7.25" fill="#ffffff"/>
+    <circle cx="19.75" cy="24.5" r="2.35" fill="#030f3f"/>
+    <circle cx="28.25" cy="24.5" r="2.35" fill="#030f3f"/>
+  </g>
+  <text y="36" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">
+    <tspan x="58" fill="#0f172a" font-style="italic">Jakzen</tspan>
+    <tspan dx="5" fill="#38bdf8">A</tspan>
+    <tspan fill="#7c3aed">i</tspan>
+  </text>
+</svg>

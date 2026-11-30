@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BillingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
 {
+    public function __construct(private BillingService $billingService) {}
     public function plans(): JsonResponse
     {
         $markup = config('billing.markup_percent', 20);
@@ -45,11 +47,15 @@ class BillingController extends Controller
         }
 
         $user = $request->user();
+        $paidAt = now();
+
         $user->forceFill([
             'is_subscribed' => true,
             'subscribed_plan' => $validated['plan_id'],
-            'subscribed_at' => now(),
+            'subscribed_at' => $paidAt,
         ])->save();
+
+        $this->billingService->recordSubscriptionInvoice($user, $validated['plan_id'], $paidAt);
 
         return response()->json([
             'message' => 'Subscription activated. You can continue chatting.',

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminAiSettingsController;
 use App\Http\Controllers\Admin\AdminUserActivityController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminUserSubscriptionsController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConversationController;
@@ -49,5 +50,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::put('/settings/ai', [AdminAiSettingsController::class, 'update']);
 
         Route::get('/user-activity', [AdminUserActivityController::class, 'index']);
+
+        Route::get('/subscriptions', [AdminUserSubscriptionsController::class, 'index']);
+        Route::get('/subscriptions/invoices/{subscriptionInvoice}', [AdminUserSubscriptionsController::class, 'showInvoice']);
+        Route::get('/subscriptions/invoices/{subscriptionInvoice}/pdf', [AdminUserSubscriptionsController::class, 'downloadInvoicePdf']);
+        Route::get('/subscriptions/users/{user}/invoice/pdf', [AdminUserSubscriptionsController::class, 'downloadUserInvoicePdf']);
     });
 });

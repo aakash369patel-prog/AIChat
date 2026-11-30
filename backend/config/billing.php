@@ -8,6 +8,20 @@ return [
 
     'currency' => 'INR',
 
+    'invoice' => [
+        /** Absolute path, or path relative to the backend base directory. PNG/SVG/JPG supported. */
+        'logo_path' => env('BILLING_INVOICE_LOGO'),
+        'company_name' => env('BILLING_COMPANY_NAME', env('APP_NAME', 'Jakzen AI')),
+        'address_lines' => array_values(array_filter(array_map(
+            'trim',
+            explode('|', (string) env('BILLING_COMPANY_ADDRESS', 'India'))
+        ))),
+        'gstin' => env('BILLING_GSTIN'),
+        'pan' => env('BILLING_PAN'),
+        'support_email' => env('BILLING_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'website' => env('BILLING_COMPANY_WEBSITE'),
+    ],
+
     'plans' => [
         [
             'id' => 'gemini_starter',
