@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\BillingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
+    public function __construct(private BillingService $billingService) {}
     /**
      * @return list<string>
      */
@@ -86,16 +88,23 @@ class AdminUserController extends Controller
             return $subscriptionError;
         }
 
+        $subscribed = $validated['is_subscribed'] ?? false;
+        $subscribedAt = $subscribed ? now() : null;
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
             'is_admin' => $validated['is_admin'] ?? false,
             'is_active' => $validated['is_active'] ?? true,
-            'is_subscribed' => $validated['is_subscribed'] ?? false,
+            'is_subscribed' => $subscribed,
             'subscribed_plan' => $validated['subscribed_plan'] ?? null,
-            'subscribed_at' => ($validated['is_subscribed'] ?? false) ? now() : null,
+            'subscribed_at' => $subscribedAt,
         ]);
+
+        if ($subscribed && ! empty($validated['subscribed_plan'])) {
+            $this->billingService->recordSubscriptionInvoice($user, $validated['subscribed_plan'], $subscribedAt);
+        }
 
         return response()->json(['user' => $user], 201);
     }
@@ -152,6 +161,9 @@ class AdminUserController extends Controller
             }
         }
 
+        $wasSubscribed = $user->is_subscribed;
+        $previousPlan = $user->subscribed_plan;
+
         if (array_key_exists('is_subscribed', $validated)) {
             $user->is_subscribed = $validated['is_subscribed'];
             if ($validated['is_subscribed']) {
@@ -167,6 +179,15 @@ class AdminUserController extends Controller
         }
 
         $user->save();
+
+        $becameSubscribed = ! $wasSubscribed && $user->is_subscribed;
+        $planChanged = $user->is_subscribed
+            && $user->subscribed_plan
+            && ($previousPlan !== $user->subscribed_plan || $becameSubscribed);
+
+        if ($planChanged && $user->subscribed_plan) {
+            $this->billingService->recordSubscriptionInvoice($user, $user->subscribed_plan);
+        }
 
         return response()->json(['user' => $user->fresh()]);
     }

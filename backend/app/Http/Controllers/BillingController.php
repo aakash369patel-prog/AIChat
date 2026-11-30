@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BillingService;
+use App\Services\UserSubscriptionSummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
 {
+    public function __construct(
+        private BillingService $billingService,
+        private UserSubscriptionSummaryService $subscriptionSummary,
+    ) {}
     public function plans(): JsonResponse
     {
         $markup = config('billing.markup_percent', 20);
@@ -45,15 +51,22 @@ class BillingController extends Controller
         }
 
         $user = $request->user();
+        $paidAt = now();
+
         $user->forceFill([
             'is_subscribed' => true,
             'subscribed_plan' => $validated['plan_id'],
-            'subscribed_at' => now(),
+            'subscribed_at' => $paidAt,
         ])->save();
+
+        $this->billingService->recordSubscriptionInvoice($user, $validated['plan_id'], $paidAt);
+
+        $user = $user->fresh();
 
         return response()->json([
             'message' => 'Subscription activated. You can continue chatting.',
-            'user' => $user->fresh(),
+            'user' => $user,
+            'subscription' => $this->subscriptionSummary->forUser($user),
         ]);
     }
 
@@ -71,9 +84,12 @@ class BillingController extends Controller
             'subscribed_at' => null,
         ])->save();
 
+        $user = $user->fresh();
+
         return response()->json([
             'message' => 'Subscription cancelled. You are on the free trial limits again.',
-            'user' => $user->fresh(),
+            'user' => $user,
+            'subscription' => $this->subscriptionSummary->forUser($user),
         ]);
     }
 }

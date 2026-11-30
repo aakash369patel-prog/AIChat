@@ -5,16 +5,30 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [subscription, setSubscription] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const persistSession = useCallback((payload) => {
-    localStorage.setItem('auth_token', payload.token)
-    setUser(payload.user)
+  const applyAuthPayload = useCallback((payload) => {
+    if (payload?.user) {
+      setUser(payload.user)
+    }
+    if (Object.prototype.hasOwnProperty.call(payload ?? {}, 'subscription')) {
+      setSubscription(payload.subscription ?? null)
+    }
   }, [])
+
+  const persistSession = useCallback(
+    (payload) => {
+      localStorage.setItem('auth_token', payload.token)
+      applyAuthPayload(payload)
+    },
+    [applyAuthPayload],
+  )
 
   const clearSession = useCallback(() => {
     localStorage.removeItem('auth_token')
     setUser(null)
+    setSubscription(null)
   }, [])
 
   useEffect(() => {
@@ -26,26 +40,27 @@ export function AuthProvider({ children }) {
 
     api
       .get('/me')
-      .then((res) => setUser(res.data.user))
+      .then((res) => applyAuthPayload(res.data))
       .catch(() => clearSession())
       .finally(() => setLoading(false))
-  }, [clearSession])
+  }, [applyAuthPayload, clearSession])
 
   useEffect(() => {
     const onSessionExpired = () => {
       setUser(null)
+      setSubscription(null)
     }
     window.addEventListener('auth:session-expired', onSessionExpired)
     return () => window.removeEventListener('auth:session-expired', onSessionExpired)
   }, [])
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const res = await api.post('/login', { email, password })
     persistSession(res.data)
     return res.data.user
-  }
+  }, [persistSession])
 
-  const register = async (name, email, password, password_confirmation) => {
+  const register = useCallback(async (name, email, password, password_confirmation) => {
     const res = await api.post('/register', {
       name,
       email,
@@ -54,26 +69,27 @@ export function AuthProvider({ children }) {
     })
     persistSession(res.data)
     return res.data.user
-  }
+  }, [persistSession])
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await api.post('/logout')
     } catch {
       // Token may already be invalid; still clear local session.
     }
     clearSession()
-  }
+  }, [clearSession])
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     const res = await api.get('/me')
-    setUser(res.data.user)
+    applyAuthPayload(res.data)
     return res.data.user
-  }
+  }, [applyAuthPayload])
 
   const value = useMemo(
     () => ({
       user,
+      subscription,
       loading,
       isAuthenticated: Boolean(user),
       isAdmin: Boolean(user?.is_admin),
@@ -82,7 +98,7 @@ export function AuthProvider({ children }) {
       logout,
       refreshUser,
     }),
-    [user, loading],
+    [user, subscription, loading, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

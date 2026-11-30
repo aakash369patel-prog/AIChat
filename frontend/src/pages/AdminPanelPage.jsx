@@ -9,6 +9,7 @@ import { BrandLockup } from '../components/BrandLogo'
 
 const TABS = [
   { id: 'users', label: 'Users' },
+  { id: 'subscriptions', label: 'User subscriptions' },
   { id: 'activity', label: 'User activity' },
   { id: 'ai', label: 'AI credentials' },
   { id: 'account', label: 'My account' },
@@ -64,6 +65,7 @@ export default function AdminPanelPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         {tab === 'users' && <UsersSection />}
+        {tab === 'subscriptions' && <UserSubscriptionsSection />}
         {tab === 'activity' && <UserActivitySection />}
         {tab === 'ai' && <AiSettingsSection />}
         {tab === 'account' && <AccountSection user={user} refreshUser={refreshUser} />}
@@ -373,6 +375,219 @@ function UsersSection() {
         </form>
       </section>
     </div>
+  )
+}
+
+function UserSubscriptionsSection() {
+  const [rows, setRows] = useState([])
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [listMeta, setListMeta] = useState(null)
+  const [invoiceOpening, setInvoiceOpening] = useState(null)
+
+  const load = useCallback(async (q = '', page = 1, statusFilter = filter) => {
+    setLoading(true)
+    setError('')
+    try {
+      const params = { page }
+      if (q) params.search = q
+      if (statusFilter === 'subscribed' || statusFilter === 'free') {
+        params.filter = statusFilter
+      }
+      const res = await api.get('/admin/subscriptions', { params })
+      setRows(res.data.data ?? [])
+      setListMeta(res.data)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load subscriptions.')
+    } finally {
+      setLoading(false)
+    }
+  }, [filter])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const handleSearch = (e) => {
+    e.preventDefault()
+    load(search.trim(), 1)
+  }
+
+  const openInvoicePdf = async (row) => {
+    if (!row.latest_invoice) return
+    const key = row.latest_invoice.id ?? `user-${row.id}`
+    setInvoiceOpening(key)
+    setError('')
+    try {
+      const path = row.latest_invoice.id
+        ? `/admin/subscriptions/invoices/${row.latest_invoice.id}/pdf`
+        : `/admin/subscriptions/users/${row.id}/invoice/pdf`
+      const res = await api.get(path, {
+        responseType: 'blob',
+        headers: { Accept: 'application/pdf' },
+      })
+      const blob = new Blob([res.data], { type: 'application/pdf' })
+      const blobUrl = URL.createObjectURL(blob)
+      const safeName = (row.latest_invoice.invoice_number || `invoice-${row.id}`).replace(
+        /[^A-Za-z0-9\-_]/g,
+        '-',
+      )
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = `invoice-${safeName}.pdf`
+      link.rel = 'noopener'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.open(blobUrl, '_blank', 'noopener,noreferrer')
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 120_000)
+    } catch (err) {
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          setError(json.message || 'Could not generate invoice PDF.')
+        } catch {
+          setError('Could not generate invoice PDF.')
+        }
+      } else {
+        setError(err.response?.data?.message || 'Could not generate invoice PDF.')
+      }
+    } finally {
+      setInvoiceOpening(null)
+    }
+  }
+
+  const formatPlanLabel = (row) => {
+    if (!row.is_subscribed) return 'Free'
+    if (row.plan_name) return row.plan_name
+    return row.subscribed_plan || 'Subscribed'
+  }
+
+  const formatInr = (amount) => {
+    if (amount == null) return '—'
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+      amount,
+    )
+  }
+
+  return (
+    <section className="rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
+      <h2 className="mb-1 text-lg font-medium text-white">User subscriptions</h2>
+      <p className="mb-4 text-sm text-slate-400">
+        Plan type, current billing period expiry, and payment invoices for every account.
+      </p>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <form onSubmit={handleSearch} className="flex min-w-0 flex-1 gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or email"
+            className={inputClass}
+          />
+          <button
+            type="submit"
+            className="shrink-0 rounded-lg btn-accent px-4 py-2 text-sm font-medium text-white"
+          >
+            Search
+          </button>
+        </form>
+        <label className="text-sm text-slate-400">
+          Show
+          <select
+            value={filter}
+            onChange={(e) => {
+              const next = e.target.value
+              setFilter(next)
+              load(search.trim(), 1, next)
+            }}
+            className="ml-2 rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-3 py-2 text-sm text-white"
+          >
+            <option value="all">All users</option>
+            <option value="subscribed">Subscribed only</option>
+            <option value="free">Free only</option>
+          </select>
+        </label>
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <p className="text-slate-400">Loading subscriptions…</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[880px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-700 text-slate-400">
+                <th className="pb-2 pr-3 font-medium">User</th>
+                <th className="pb-2 pr-3 font-medium">Status</th>
+                <th className="pb-2 pr-3 font-medium">Plan</th>
+                <th className="pb-2 pr-3 font-medium">Started</th>
+                <th className="pb-2 pr-3 font-medium">Expires</th>
+                <th className="pb-2 pr-3 font-medium">Invoice</th>
+                <th className="pb-2 font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-b border-slate-800/80">
+                  <td className="py-3 pr-3">
+                    <p className="font-medium text-white">{row.name}</p>
+                    <p className="text-slate-400">{row.email}</p>
+                  </td>
+                  <td className="py-3 pr-3">
+                    <span
+                      className={
+                        row.is_subscribed
+                          ? 'rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-medium text-violet-300'
+                          : 'rounded-full bg-slate-600/40 px-2 py-0.5 text-xs font-medium text-slate-400'
+                      }
+                    >
+                      {row.is_subscribed ? 'Subscribed' : 'Free'}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-3 text-slate-300">{formatPlanLabel(row)}</td>
+                  <td className="py-3 pr-3 text-slate-300">{formatAdminDate(row.subscribed_at)}</td>
+                  <td className="py-3 pr-3 text-slate-300">
+                    {row.is_subscribed ? formatAdminDate(row.expires_at) : '—'}
+                  </td>
+                  <td className="py-3 pr-3">
+                    {row.latest_invoice ? (
+                      <button
+                        type="button"
+                        disabled={invoiceOpening === (row.latest_invoice.id ?? `user-${row.id}`)}
+                        onClick={() => openInvoicePdf(row)}
+                        className="text-left text-[var(--chat-accent)] hover:underline disabled:opacity-50"
+                        title="Open invoice PDF"
+                      >
+                        {invoiceOpening === (row.latest_invoice.id ?? `user-${row.id}`)
+                          ? 'Preparing PDF…'
+                          : row.latest_invoice.invoice_number}
+                      </button>
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 text-slate-300">
+                    {row.latest_invoice ? formatInr(row.latest_invoice.amount_inr) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && <p className="mt-4 text-slate-500">No users match your filters.</p>}
+          <AdminPagination meta={listMeta} onPageChange={(page) => load(search.trim(), page)} />
+        </div>
+      )}
+
+    </section>
   )
 }
 

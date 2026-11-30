@@ -59,6 +59,25 @@ class UsageService
         return $start?->copy()->addMonth();
     }
 
+    /**
+     * End of the current monthly subscription window (all paid plans).
+     */
+    public function subscriptionPeriodEnd(User $user): ?Carbon
+    {
+        if (! $user->is_subscribed || $user->subscribed_at === null) {
+            return null;
+        }
+
+        $anchor = $user->subscribed_at->copy()->startOfSecond();
+        $now = now();
+
+        while ($anchor->copy()->addMonth()->lte($now)) {
+            $anchor->addMonth();
+        }
+
+        return $anchor->copy()->addMonth();
+    }
+
     public function freeLimit(): int
     {
         return config('billing.free_prompt_limit', 3);

@@ -59,9 +59,9 @@ export const routes = {
       'ai chatbot pricing, ai chat platform plans, gemini api chat, enterprise ai chatbot, ai assistant subscription',
   },
   '/account': {
-    title: `Account Settings — ${brand.name}`,
-    description: `Manage your ${brand.name} profile, email, and password.`,
-    keywords: 'ai chat account, profile settings',
+    title: `Profile — ${brand.name}`,
+    description: `Manage your ${brand.name} profile, subscription, invoices, email, and password.`,
+    keywords: 'ai chat account, profile settings, subscription invoices',
   },
   '/forgot-password': {
     title: `Forgot Password — ${brand.name}`,

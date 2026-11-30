@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserSubscriptionSummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class AuthenticationController extends Controller
 {
+    public function __construct(private UserSubscriptionSummaryService $subscriptionSummary) {}
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -29,6 +31,7 @@ class AuthenticationController extends Controller
         return response()->json([
             'user' => $user,
             'token' => $token,
+            'subscription' => $this->subscriptionSummary->forUser($user),
         ], 201);
     }
 
@@ -59,6 +62,7 @@ class AuthenticationController extends Controller
         return response()->json([
             'user' => $user,
             'token' => $token,
+            'subscription' => $this->subscriptionSummary->forUser($user),
         ]);
     }
 
@@ -71,8 +75,11 @@ class AuthenticationController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+
         return response()->json([
-            'user' => $request->user(),
+            'user' => $user,
+            'subscription' => $this->subscriptionSummary->forUser($user),
         ]);
     }
 }
