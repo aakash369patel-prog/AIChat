@@ -4,15 +4,20 @@ import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from '../components/ThemeToggle'
 import { BrandLockup } from '../components/BrandLogo'
+import {
+  downloadSubscriptionInvoicePdf,
+  invoicePdfErrorMessageAsync,
+} from '../utils/invoicePdf'
 
 export default function PaymentPlansPage() {
   const navigate = useNavigate()
-  const { user, refreshUser } = useAuth()
+  const { user, subscription, refreshUser } = useAuth()
   const [plans, setPlans] = useState([])
   const [markupPercent, setMarkupPercent] = useState(20)
   const [loading, setLoading] = useState(true)
   const [subscribing, setSubscribing] = useState(null)
   const [cancelling, setCancelling] = useState(false)
+  const [invoiceOpening, setInvoiceOpening] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -42,6 +47,20 @@ export default function PaymentPlansPage() {
     }
   }
 
+  const openInvoicePdf = async () => {
+    const inv = subscription?.latest_invoice
+    if (!inv) return
+    setInvoiceOpening(true)
+    setError('')
+    try {
+      await downloadSubscriptionInvoicePdf(inv)
+    } catch (err) {
+      setError(await invoicePdfErrorMessageAsync(err))
+    } finally {
+      setInvoiceOpening(false)
+    }
+  }
+
   const handleSubscribe = async (planId) => {
     setError('')
     setSubscribing(planId)
@@ -65,7 +84,7 @@ export default function PaymentPlansPage() {
         <BrandLockup size="md" className="mb-8" />
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-violet-500">Paid access</p>
+            <p className="text-accent text-sm font-medium">Paid access</p>
             <h1 className="mt-1 text-3xl font-semibold text-[var(--chat-text)]">Choose your plan</h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--chat-text-muted)]">
               Pick the tier that fits how you chat. All prices are in Indian Rupees (INR) and
@@ -80,23 +99,52 @@ export default function PaymentPlansPage() {
           </Link>
         </div>
 
-        {user?.is_subscribed && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-sm text-violet-200">
-            <span>
-              You are on plan:{' '}
-              <strong>
-                {plans.find((p) => p.id === user.subscribed_plan)?.name ?? user.subscribed_plan}
-              </strong>
-              .
-            </span>
-            <button
-              type="button"
-              disabled={cancelling}
-              onClick={handleCancel}
-              className="rounded-lg border border-violet-400/40 px-3 py-1.5 text-xs font-medium text-violet-100 hover:bg-violet-500/20 disabled:opacity-50"
-            >
-              {cancelling ? 'Cancelling…' : 'Cancel subscription'}
-            </button>
+        {(subscription?.is_subscribed || user?.is_subscribed) && (
+          <div className="notice-accent mb-6 rounded-xl px-4 py-4 text-sm text-[var(--chat-text)]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-medium text-[var(--chat-text)]">Your subscription</p>
+                <ul className="mt-2 space-y-1 text-[var(--chat-text-muted)]">
+                  <li>
+                    Plan:{' '}
+                    <strong>
+                      {subscription?.plan_name ??
+                        plans.find((p) => p.id === user?.subscribed_plan)?.name ??
+                        user?.subscribed_plan}
+                    </strong>
+                  </li>
+                  {subscription?.subscribed_at && (
+                    <li>Started: {formatPlanDate(subscription.subscribed_at)}</li>
+                  )}
+                  {subscription?.expires_at && (
+                    <li>Current period ends: {formatPlanDate(subscription.expires_at)}</li>
+                  )}
+                  {subscription?.latest_invoice && (
+                    <li>
+                      Latest invoice:{' '}
+                      <button
+                        type="button"
+                        disabled={invoiceOpening}
+                        onClick={openInvoicePdf}
+                        className="link-accent font-medium underline decoration-[color-mix(in_srgb,var(--chat-accent-strong)_60%,transparent)] underline-offset-2 disabled:opacity-50"
+                      >
+                        {invoiceOpening
+                          ? 'Opening…'
+                          : `${subscription.latest_invoice.invoice_number} (${formatInr(subscription.latest_invoice.amount_inr)})`}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={handleCancel}
+                className="shrink-0 rounded-lg border border-[var(--chat-border)] px-3 py-1.5 text-xs font-medium text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)] hover:text-[var(--chat-text)] disabled:opacity-50"
+              >
+                {cancelling ? 'Cancelling…' : 'Cancel subscription'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -131,6 +179,14 @@ export default function PaymentPlansPage() {
       </div>
     </div>
   )
+}
+
+function formatPlanDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 }
 
 function formatInr(amount) {
@@ -171,7 +227,7 @@ function PlanCard({ plan, markupPercent, isCurrent, hasSubscription, loading, on
         type="button"
         disabled={disabled}
         onClick={onSelect}
-        className="mt-6 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-accent mt-6 w-full rounded-lg py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed"
       >
         {ctaLabel}
       </button>
