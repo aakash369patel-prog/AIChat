@@ -52,7 +52,7 @@ export default function AccountPage() {
         <ThemeToggle />
       </div>
       <div className="mx-auto max-w-lg">
-        <BrandLockup size="md" showTagline className="mb-6" />
+        <BrandLockup size="md" className="mb-6" />
         <motionHeader />
         {message && (
           <div className="notice-accent mb-4 rounded-lg px-3 py-2 text-sm">{message}</div>

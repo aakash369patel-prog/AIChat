@@ -20,7 +20,6 @@ export const defaultKeywords = [
   'conversational ai',
   'ai assistant',
   'gemini ai chat',
-  'jp ai',
   'ai chat platform',
   'chatbot platform',
   'ai chatbot builder',
@@ -31,7 +30,7 @@ export const defaultKeywords = [
 ].join(', ')
 
 const sharedDescription =
-  'Chat with AI using Google Gemini. Free trial prompts, saved conversations, image generation on Pro plans, and secure accounts — JP AI, your conversational AI assistant.'
+  'Chat with AI using Google Gemini. Free trial prompts, saved conversations, image generation on Pro plans, and secure accounts — your conversational AI assistant.'
 
 export const routes = {
   '/': {
@@ -43,14 +42,14 @@ export const routes = {
     title: `Log In — ${brand.name} | AI Chat Online`,
     description:
       `Sign in to your ${brand.name} account. Continue Gemini-powered chats, conversation history, and billing plans.`,
-    keywords: 'ai chat login, ai chatbot account, gemini chat sign in, conversational ai, jp ai',
+    keywords: 'ai chat login, ai chatbot account, gemini chat sign in, conversational ai',
   },
   '/register': {
     title: `Create Account — Free AI Chat | ${brand.name}`,
     description:
       `Register free for ${brand.name}. Start chatting with Gemini AI, try free prompts, and upgrade when you need more.`,
     keywords:
-      'free ai chat, ai chatbot free, sign up ai assistant, gemini ai free trial, ai chat online, jp ai',
+      'free ai chat, ai chatbot free, sign up ai assistant, gemini ai free trial, ai chat online',
   },
   '/plans': {
     title: `Pricing & Plans — AI Chat Platform | ${brand.name}`,
@@ -62,7 +61,7 @@ export const routes = {
   '/account': {
     title: `Account Settings — ${brand.name}`,
     description: `Manage your ${brand.name} profile, email, and password.`,
-    keywords: 'ai chat account, profile settings, jp ai',
+    keywords: 'ai chat account, profile settings',
   },
   '/forgot-password': {
     title: `Forgot Password — ${brand.name}`,

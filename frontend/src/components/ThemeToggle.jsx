@@ -8,8 +8,8 @@ export default function ThemeToggle({ className = '', compact = false }) {
   const btn = (active) =>
     `rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
       active
-        ? 'bg-[var(--chat-surface)] text-[var(--chat-text)] shadow-sm'
-        : 'hover:text-[var(--chat-text)]'
+        ? 'bg-[var(--chat-accent-strong)] text-white shadow-sm'
+        : 'text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface)] hover:text-[var(--chat-text)]'
     }`
 
   if (compact) {

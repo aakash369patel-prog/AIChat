@@ -62,7 +62,7 @@ export default function PaymentPlansPage() {
         <ThemeToggle />
       </div>
       <div className="mx-auto max-w-5xl">
-        <BrandLockup size="md" showTagline taglineProminent className="mb-8" />
+        <BrandLockup size="md" className="mb-8" />
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-violet-500">Paid access</p>

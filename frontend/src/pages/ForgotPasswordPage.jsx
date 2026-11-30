@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
         className="w-full max-w-md rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-8"
         style={{ boxShadow: 'var(--chat-card-shadow)' }}
       >
-        <BrandLockup size="lg" layout="stacked" showTagline className="mb-6" />
+        <BrandLockup size="lg" layout="stacked" className="mb-6" />
         <h1 className="text-lg font-semibold text-[var(--chat-text)]">Forgot password</h1>
         <p className="mt-1 text-sm text-[var(--chat-text-muted)]">
           Enter your email and we will send a reset link.
