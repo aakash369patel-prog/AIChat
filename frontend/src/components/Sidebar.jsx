@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import ThemeToggle from './ThemeToggle'
+import { BrandLockup } from './BrandLogo'
 
 export default function Sidebar({
   conversations,
@@ -57,15 +59,17 @@ export default function Sidebar({
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center gap-2 border-b border-[var(--chat-border-subtle)] px-3 py-3">
-          <BrandMark />
-          <span className="truncate text-sm font-semibold tracking-tight text-[var(--chat-text)]">
-            AI Chat
-          </span>
+        <div className="brand-sidebar-header flex items-start gap-2 border-b border-[var(--chat-border-subtle)] px-3 py-3.5">
+          <BrandLockup
+            size="md"
+            showTagline
+            taglineProminent
+            className="min-w-0 flex-1"
+          />
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto rounded-lg p-2 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)] md:hidden"
+            className="ml-auto shrink-0 rounded-lg p-2 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)] md:hidden"
             aria-label="Close menu"
           >
             <CloseIcon className="h-5 w-5" />
@@ -76,9 +80,9 @@ export default function Sidebar({
           <button
             type="button"
             onClick={handleNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--chat-text)] transition hover:border-emerald-500/50 hover:bg-[#1a2420]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--chat-text)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_50%,transparent)] hover:bg-[var(--chat-accent-surface)]"
           >
-            <PlusIcon className="h-4 w-4 text-emerald-400" />
+            <PlusIcon className="h-4 w-4 text-[var(--chat-accent)]" />
             New chat
           </button>
         </div>
@@ -103,7 +107,7 @@ export default function Sidebar({
                         if (e.key === 'Enter') submitRename(conversation.id)
                         if (e.key === 'Escape') setEditingId(null)
                       }}
-                      className="mb-2 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-bg)] px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500"
+                      className="mb-2 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-bg)] px-2 py-1.5 text-sm text-white outline-none focus:border-[var(--chat-accent-strong)]"
                       autoFocus
                     />
                     <RemoteSaveCancel
@@ -126,6 +130,9 @@ export default function Sidebar({
         </div>
 
         <div className="border-t border-[var(--chat-border-subtle)] p-3">
+          <div className="mb-3 flex justify-center">
+            <ThemeToggle />
+          </div>
           {isGuest ? (
             <div className="space-y-2">
               <p className="px-1 text-[11px] uppercase tracking-wide text-[var(--chat-text-muted)]">
@@ -134,7 +141,7 @@ export default function Sidebar({
               <Link
                 to="/login"
                 state={{ from: '/' }}
-                className="flex w-full items-center justify-center rounded-xl bg-emerald-600 py-2.5 text-center text-sm font-medium text-white transition hover:bg-emerald-500"
+                className="btn-accent flex w-full items-center justify-center rounded-xl py-2.5 text-center text-sm font-medium text-white transition"
               >
                 Sign in
               </Link>
@@ -148,7 +155,7 @@ export default function Sidebar({
           ) : (
             <div className="space-y-2">
               <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-sm font-semibold text-white">
+                <div className="bg-brand-round flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
                   {initial}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -158,14 +165,14 @@ export default function Sidebar({
               </div>
               <Link
                 to="/plans"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-[var(--chat-text-muted)] transition hover:border-emerald-500/40 hover:text-emerald-300"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-[var(--chat-text-muted)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_40%,transparent)] hover:text-[var(--chat-accent)]"
               >
                 Upgrade plan
               </Link>
               {user?.is_admin && (
                 <Link
                   to="/admin"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 py-2 text-xs font-medium text-amber-200/90 transition hover:border-amber-400/50 hover:bg-amber-500/10"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--chat-accent-strong)_35%,transparent)] py-2 text-xs font-medium text-[var(--chat-accent-soft-text)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_50%,transparent)] hover:bg-[var(--chat-accent-surface)]"
                 >
                   Admin panel
                 </Link>
@@ -195,31 +202,6 @@ function SectionLabel({ label }) {
   )
 }
 
-function BrandMark() {
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-600/20 ring-1 ring-emerald-500/30">
-      <AppIcon className="h-4 w-4 text-emerald-400" />
-    </div>
-  )
-}
-
-function AppIcon({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z"
-        fill="currentColor"
-        opacity="0.9"
-      />
-      <path
-        d="M18 14L18.75 17L21.5 17.75L18.75 18.5L18 21.5L17.25 18.5L14.5 17.75L17.25 17L18 14Z"
-        fill="currentColor"
-        opacity="0.6"
-      />
-    </svg>
-  )
-}
-
 function PlusIcon({ className }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -242,7 +224,7 @@ function RemoteSaveCancel({ onSave, onCancel }) {
       <button
         type="button"
         onClick={onSave}
-        className="flex-1 rounded-lg bg-emerald-600 py-1.5 text-xs font-medium text-white"
+        className="btn-accent flex-1 rounded-lg py-1.5 text-xs font-medium text-white"
       >
         Save
       </button>

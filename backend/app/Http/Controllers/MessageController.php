@@ -3,13 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
-use App\Services\GeminiService;
+use App\Services\AiChatService;
 use App\Services\UsageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Throwable;
 
 class MessageController extends Controller
@@ -17,7 +16,7 @@ class MessageController extends Controller
     public function store(
         Request $request,
         Conversation $conversation,
-        GeminiService $gemini,
+        AiChatService $aiChat,
         UsageService $usage,
     ): JsonResponse {
         if ($conversation->user_id !== $request->user()->id) {
@@ -69,6 +68,13 @@ class MessageController extends Controller
         if ($hasAttachment) {
             $file = $request->file('attachment');
             $attachmentMime = $file->getMimeType() ?: 'application/octet-stream';
+
+            if ($mode === 'image' && ! Str::startsWith($attachmentMime, 'image/')) {
+                return response()->json([
+                    'message' => 'Create image mode accepts image attachments only.',
+                ], 422);
+            }
+
             $extension = $file->getClientOriginalExtension() ?: 'bin';
             $attachmentPath = 'attachments/'.Str::uuid().'.'.$extension;
             Storage::disk('public')->put($attachmentPath, file_get_contents($file->getRealPath()));
@@ -97,11 +103,7 @@ class MessageController extends Controller
 
         try {
             if ($mode === 'image') {
-                if ($attachmentMime && ! Str::startsWith($attachmentMime, 'image/')) {
-                    throw new RuntimeException('Create image mode accepts image attachments only.');
-                }
-
-                $image = $gemini->generateImage(
+                $image = $aiChat->generateImage(
                     $content,
                     $attachmentBase64 ? $attachmentMime : null,
                     $attachmentBase64,
@@ -122,7 +124,7 @@ class MessageController extends Controller
                     ->where('content_type', 'text')
                     ->orderBy('created_at')
                     ->get();
-                $assistantText = $gemini->generateReply($history);
+                $assistantText = $aiChat->generateReply($history);
 
                 $assistantMessage = $conversation->messages()->create([
                     'role' => 'assistant',
@@ -134,7 +136,7 @@ class MessageController extends Controller
             return response()->json([
                 'message' => $mode === 'image'
                     ? 'Failed to generate an image.'
-                    : 'Failed to get a response from Gemini.',
+                    : 'Failed to get a response from the AI provider.',
                 'error' => $e->getMessage(),
                 'user_message' => $userMessage,
             ], 502);
