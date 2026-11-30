@@ -162,7 +162,7 @@ export default function ChatPanel({
               mode={mode}
               onChange={onModeChange}
               disabled={sending}
-              allowsImage={usage?.allows_image !== false}
+              allowsImage={!guestMode && usage?.allows_image !== false}
             />
             {usage?.credit_limit_reached && (
               <button

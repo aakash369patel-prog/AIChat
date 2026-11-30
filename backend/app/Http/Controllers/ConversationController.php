@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ConversationController extends Controller
 {
@@ -58,6 +59,9 @@ class ConversationController extends Controller
     {
         $this->authorizeConversation($request, $conversation);
 
+        $conversation->load('messages');
+        $this->deleteMessageStorageFiles($conversation->messages);
+
         $conversation->delete();
 
         return response()->json(['message' => 'Conversation deleted.']);
@@ -67,6 +71,28 @@ class ConversationController extends Controller
     {
         if ($conversation->user_id !== $request->user()->id) {
             abort(403, 'Unauthorized.');
+        }
+    }
+
+    /**
+     * @param  iterable<\App\Models\Message>  $messages
+     */
+    private function deleteMessageStorageFiles(iterable $messages): void
+    {
+        $disk = Storage::disk('public');
+
+        foreach ($messages as $message) {
+            if ($message->attachment_path) {
+                $disk->delete($message->attachment_path);
+            }
+
+            if ($message->image_url) {
+                $path = parse_url($message->image_url, PHP_URL_PATH);
+                if (is_string($path) && str_starts_with($path, '/storage/')) {
+                    $relative = substr($path, strlen('/storage/'));
+                    $disk->delete($relative);
+                }
+            }
         }
     }
 }

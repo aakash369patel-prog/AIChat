@@ -43,7 +43,7 @@ class UsageService
 
         $plan = $this->planForUser($user);
         if ($plan === null) {
-            return null;
+            return $this->freeLimit();
         }
 
         $limit = $plan['chat_prompt_limit'] ?? null;
@@ -63,6 +63,15 @@ class UsageService
         }
 
         return (bool) ($plan['allows_image'] ?? true);
+    }
+
+    public function hasValidSubscriptionPlan(User $user): bool
+    {
+        if (! $user->is_subscribed) {
+            return false;
+        }
+
+        return $this->planForUser($user) !== null;
     }
 
     public function canSendPrompt(User $user): bool
@@ -104,7 +113,7 @@ class UsageService
             'prompts_limit' => $limit,
             'prompts_remaining' => $this->remaining($user),
             'allows_image' => $this->canUseImage($user),
-            'is_unlimited' => $user->is_subscribed && $limit === null,
+            'is_unlimited' => $this->hasValidSubscriptionPlan($user) && $limit === null,
             'credit_limit_reached' => ! $this->canSendPrompt($user),
         ];
     }

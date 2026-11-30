@@ -19,4 +19,18 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const path = error.config?.url ?? ''
+      if (!path.includes('/login') && !path.includes('/register')) {
+        localStorage.removeItem('auth_token')
+        window.dispatchEvent(new CustomEvent('auth:session-expired'))
+      }
+    }
+    return Promise.reject(error)
+  },
+)
+
 export default api

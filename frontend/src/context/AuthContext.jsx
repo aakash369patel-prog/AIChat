@@ -31,6 +31,14 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false))
   }, [clearSession])
 
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setUser(null)
+    }
+    window.addEventListener('auth:session-expired', onSessionExpired)
+    return () => window.removeEventListener('auth:session-expired', onSessionExpired)
+  }, [])
+
   const login = async (email, password) => {
     const res = await api.post('/login', { email, password })
     persistSession(res.data)

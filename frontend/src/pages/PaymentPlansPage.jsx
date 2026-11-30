@@ -88,7 +88,8 @@ export default function PaymentPlansPage() {
                 key={plan.id}
                 plan={plan}
                 markupPercent={markupPercent}
-                disabled={Boolean(user?.is_subscribed)}
+                isCurrent={user?.subscribed_plan === plan.id}
+                hasSubscription={Boolean(user?.is_subscribed)}
                 loading={subscribing === plan.id}
                 onSelect={() => handleSubscribe(plan.id)}
               />
@@ -113,7 +114,15 @@ function formatInr(amount) {
   }).format(amount)
 }
 
-function PlanCard({ plan, markupPercent, disabled, loading, onSelect }) {
+function PlanCard({ plan, markupPercent, isCurrent, hasSubscription, loading, onSelect }) {
+  const disabled = isCurrent || loading
+  const ctaLabel = loading
+    ? 'Activating...'
+    : isCurrent
+      ? 'Current plan'
+      : hasSubscription
+        ? 'Switch to this plan'
+        : 'Subscribe'
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6 shadow-lg">
       <h2 className="text-lg font-semibold text-[var(--chat-text)]">{plan.name}</h2>
@@ -133,11 +142,11 @@ function PlanCard({ plan, markupPercent, disabled, loading, onSelect }) {
 
       <button
         type="button"
-        disabled={disabled || loading}
+        disabled={disabled}
         onClick={onSelect}
         className="mt-6 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {loading ? 'Activating...' : disabled ? 'Current plan active' : 'Subscribe'}
+        {ctaLabel}
       </button>
     </div>
   )
