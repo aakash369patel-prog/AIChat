@@ -12,6 +12,7 @@ export default function PaymentPlansPage() {
   const [markupPercent, setMarkupPercent] = useState(20)
   const [loading, setLoading] = useState(true)
   const [subscribing, setSubscribing] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -24,6 +25,22 @@ export default function PaymentPlansPage() {
       .catch(() => setError('Could not load plans.'))
       .finally(() => setLoading(false))
   }, [])
+
+  const handleCancel = async () => {
+    if (!window.confirm('Cancel your subscription and return to free trial limits?')) {
+      return
+    }
+    setError('')
+    setCancelling(true)
+    try {
+      await api.post('/billing/cancel')
+      await refreshUser()
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not cancel subscription.')
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   const handleSubscribe = async (planId) => {
     setError('')
@@ -64,12 +81,22 @@ export default function PaymentPlansPage() {
         </div>
 
         {user?.is_subscribed && (
-          <div className="mb-6 rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-sm text-violet-200">
-            You are on plan:{' '}
-            <strong>
-              {plans.find((p) => p.id === user.subscribed_plan)?.name ?? user.subscribed_plan}
-            </strong>
-            .
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-sm text-violet-200">
+            <span>
+              You are on plan:{' '}
+              <strong>
+                {plans.find((p) => p.id === user.subscribed_plan)?.name ?? user.subscribed_plan}
+              </strong>
+              .
+            </span>
+            <button
+              type="button"
+              disabled={cancelling}
+              onClick={handleCancel}
+              className="rounded-lg border border-violet-400/40 px-3 py-1.5 text-xs font-medium text-violet-100 hover:bg-violet-500/20 disabled:opacity-50"
+            >
+              {cancelling ? 'Cancelling…' : 'Cancel subscription'}
+            </button>
           </div>
         )}
 
@@ -88,7 +115,8 @@ export default function PaymentPlansPage() {
                 key={plan.id}
                 plan={plan}
                 markupPercent={markupPercent}
-                disabled={Boolean(user?.is_subscribed)}
+                isCurrent={user?.subscribed_plan === plan.id}
+                hasSubscription={Boolean(user?.is_subscribed)}
                 loading={subscribing === plan.id}
                 onSelect={() => handleSubscribe(plan.id)}
               />
@@ -113,7 +141,15 @@ function formatInr(amount) {
   }).format(amount)
 }
 
-function PlanCard({ plan, markupPercent, disabled, loading, onSelect }) {
+function PlanCard({ plan, markupPercent, isCurrent, hasSubscription, loading, onSelect }) {
+  const disabled = isCurrent || loading
+  const ctaLabel = loading
+    ? 'Activating...'
+    : isCurrent
+      ? 'Current plan'
+      : hasSubscription
+        ? 'Switch to this plan'
+        : 'Subscribe'
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6 shadow-lg">
       <h2 className="text-lg font-semibold text-[var(--chat-text)]">{plan.name}</h2>
@@ -133,11 +169,11 @@ function PlanCard({ plan, markupPercent, disabled, loading, onSelect }) {
 
       <button
         type="button"
-        disabled={disabled || loading}
+        disabled={disabled}
         onClick={onSelect}
         className="mt-6 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {loading ? 'Activating...' : disabled ? 'Current plan active' : 'Subscribe'}
+        {ctaLabel}
       </button>
     </div>
   )

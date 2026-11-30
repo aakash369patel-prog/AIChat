@@ -9,6 +9,7 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from || '/'
+  const passwordReset = location.state?.passwordReset
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -46,7 +47,13 @@ export default function LoginPage() {
           <p className="text-sm text-[var(--chat-text-muted)]">Sign in to continue chatting</p>
         </div>
 
-        {from === '/' && (
+        {passwordReset && (
+          <p className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+            Password updated. Sign in with your new password.
+          </p>
+        )}
+
+        {from === '/' && !passwordReset && (
           <p className="mb-4 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">
             Sign in is required to send messages and save your chats.
           </p>
@@ -70,7 +77,12 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-[var(--chat-text-muted)]">Password</label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-sm text-[var(--chat-text-muted)]">Password</label>
+              <Link to="/forgot-password" className="text-xs text-violet-400 hover:text-violet-300">
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               required

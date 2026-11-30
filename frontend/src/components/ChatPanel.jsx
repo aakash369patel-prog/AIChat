@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { BrandLockup, BrandMark } from './BrandLogo'
+import {
+  shouldShowSubscribePlanButton,
+  shouldShowUpgradeButton,
+} from '../utils/billingCta'
 
 const SUGGESTIONS = [
   'Explain quantum computing in simple terms',
@@ -162,9 +166,18 @@ export default function ChatPanel({
               mode={mode}
               onChange={onModeChange}
               disabled={sending}
-              allowsImage={usage?.allows_image !== false}
+              allowsImage={!guestMode && usage?.allows_image !== false}
             />
-            {usage?.credit_limit_reached && (
+            {usage?.credit_limit_reached && shouldShowSubscribePlanButton(usage) && (
+              <button
+                type="button"
+                onClick={onUpgradeClick}
+                className="text-xs font-medium text-amber-400 hover:text-amber-300"
+              >
+                Subscribe plan to continue →
+              </button>
+            )}
+            {usage?.credit_limit_reached && shouldShowUpgradeButton(usage) && (
               <button
                 type="button"
                 onClick={onUpgradeClick}
@@ -238,18 +251,27 @@ export default function ChatPanel({
 }
 
 function UsagePill({ usage, onUpgradeClick }) {
-  const atLimit = usage.credit_limit_reached
+  const showSubscribe = shouldShowSubscribePlanButton(usage)
+  const showUpgrade = shouldShowUpgradeButton(usage)
+  const ctaClass =
+    'rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-300 hover:bg-amber-500/25'
+
   return (
     <div className="flex items-center gap-2 text-[11px] text-[var(--chat-text-muted)]">
       <span className="hidden sm:inline">
-        {usage.is_subscribed ? 'Prompts' : 'Free'}: {usage.prompts_used}/{usage.prompts_limit}
+        {usage.is_subscribed
+          ? usage.prompts_count_scope === 'billing_period'
+            ? 'This month'
+            : 'Prompts'
+          : 'Free'}
+        : {usage.prompts_used}/{usage.prompts_limit}
       </span>
-      {atLimit ? (
-        <button
-          type="button"
-          onClick={onUpgradeClick}
-          className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-300 hover:bg-amber-500/25"
-        >
+      {showSubscribe ? (
+        <button type="button" onClick={onUpgradeClick} className={ctaClass}>
+          Subscribe plan
+        </button>
+      ) : showUpgrade ? (
+        <button type="button" onClick={onUpgradeClick} className={ctaClass}>
           Upgrade
         </button>
       ) : (

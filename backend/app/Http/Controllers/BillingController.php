@@ -14,14 +14,14 @@ class BillingController extends Controller
 
         $plans = collect(config('billing.plans', []))->map(function (array $plan) use ($markup) {
             $base = (float) $plan['base_price_inr'];
-            $markupAmount = round($base * ($markup / 100), 2);
-            $total = round($base + $markupAmount, 2);
+            $markupAmount = round($base * ($markup / 100));
+            $total = round($base + $markupAmount);
 
             return [
                 ...$plan,
                 'markup_percent' => $markup,
-                'markup_amount_inr' => $markupAmount,
-                'price_inr' => $total,
+                'markup_amount_inr' => (int) $markupAmount,
+                'price_inr' => (int) $total,
             ];
         })->values();
 
@@ -53,6 +53,26 @@ class BillingController extends Controller
 
         return response()->json([
             'message' => 'Subscription activated. You can continue chatting.',
+            'user' => $user->fresh(),
+        ]);
+    }
+
+    public function cancel(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->is_subscribed) {
+            return response()->json(['message' => 'You do not have an active subscription.'], 422);
+        }
+
+        $user->forceFill([
+            'is_subscribed' => false,
+            'subscribed_plan' => null,
+            'subscribed_at' => null,
+        ])->save();
+
+        return response()->json([
+            'message' => 'Subscription cancelled. You are on the free trial limits again.',
             'user' => $user->fresh(),
         ]);
     }

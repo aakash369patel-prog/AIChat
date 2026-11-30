@@ -224,11 +224,7 @@ export default function ChatDashboard() {
         openCreditLimit()
         setError('')
       } else {
-        setError(
-          err.response?.data?.error ||
-            err.response?.data?.message ||
-            'Failed to send message.',
-        )
+        setError(err.response?.data?.message || 'Failed to send message.')
       }
     } finally {
       setSending(false)
@@ -245,6 +241,7 @@ export default function ChatDashboard() {
         onRename={handleRename}
         onDelete={handleDelete}
         user={user}
+        usage={usage}
         onLogout={logout}
         isGuest={!isAuthenticated}
         open={sidebarOpen}

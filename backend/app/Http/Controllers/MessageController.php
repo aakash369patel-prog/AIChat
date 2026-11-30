@@ -7,6 +7,7 @@ use App\Services\AiChatService;
 use App\Services\UsageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -82,64 +83,85 @@ class MessageController extends Controller
             $attachmentBase64 = base64_encode(Storage::disk('public')->get($attachmentPath));
         }
 
-        $userMessage = $conversation->messages()->create([
-            'role' => 'user',
-            'content' => $content !== '' ? $content : '[Attachment]',
-            'content_type' => 'text',
-            'attachment_path' => $attachmentPath,
-            'attachment_url' => $attachmentUrl,
-            'attachment_mime' => $attachmentMime,
-        ]);
-
-        if ($conversation->title === 'New Chat') {
-            $prefix = $mode === 'image' ? 'Image: ' : '';
-            $titleSource = $content !== '' ? $content : 'Attachment';
-            $conversation->update([
-                'title' => mb_substr($prefix.$titleSource, 0, 50),
-            ]);
-        }
-
-        $conversation->touch();
-
         try {
-            if ($mode === 'image') {
-                $image = $aiChat->generateImage(
-                    $content,
-                    $attachmentBase64 ? $attachmentMime : null,
-                    $attachmentBase64,
-                );
-                $extension = Str::contains($image['mime'], 'jpeg') ? 'jpg' : 'png';
-                $filename = 'chat-images/'.Str::uuid().'.'.$extension;
-                Storage::disk('public')->put($filename, base64_decode($image['data']));
-                $imageUrl = asset(Storage::url($filename));
-
-                $assistantMessage = $conversation->messages()->create([
-                    'role' => 'assistant',
-                    'content' => 'Generated image',
-                    'content_type' => 'image',
-                    'image_url' => $imageUrl,
-                ]);
-            } else {
-                $history = $conversation->messages()
-                    ->where('content_type', 'text')
-                    ->orderBy('created_at')
-                    ->get();
-                $assistantText = $aiChat->generateReply($history);
-
-                $assistantMessage = $conversation->messages()->create([
-                    'role' => 'assistant',
-                    'content' => $assistantText,
+            [$userMessage, $assistantMessage] = DB::transaction(function () use (
+                $conversation,
+                $content,
+                $mode,
+                $attachmentPath,
+                $attachmentUrl,
+                $attachmentMime,
+                $attachmentBase64,
+                $aiChat,
+            ) {
+                $userMessage = $conversation->messages()->create([
+                    'role' => 'user',
+                    'content' => $content !== '' ? $content : '[Attachment]',
                     'content_type' => 'text',
+                    'attachment_path' => $attachmentPath,
+                    'attachment_url' => $attachmentUrl,
+                    'attachment_mime' => $attachmentMime,
                 ]);
-            }
+
+                if ($conversation->title === 'New Chat') {
+                    $prefix = $mode === 'image' ? 'Image: ' : '';
+                    $titleSource = $content !== '' ? $content : 'Attachment';
+                    $conversation->update([
+                        'title' => mb_substr($prefix.$titleSource, 0, 50),
+                    ]);
+                }
+
+                $conversation->touch();
+
+                if ($mode === 'image') {
+                    $image = $aiChat->generateImage(
+                        $content,
+                        $attachmentBase64 ? $attachmentMime : null,
+                        $attachmentBase64,
+                    );
+                    $extension = Str::contains($image['mime'], 'jpeg') ? 'jpg' : 'png';
+                    $filename = 'chat-images/'.Str::uuid().'.'.$extension;
+                    Storage::disk('public')->put($filename, base64_decode($image['data']));
+                    $imageUrl = asset(Storage::url($filename));
+
+                    $assistantMessage = $conversation->messages()->create([
+                        'role' => 'assistant',
+                        'content' => 'Generated image',
+                        'content_type' => 'image',
+                        'image_url' => $imageUrl,
+                    ]);
+                } else {
+                    $history = $conversation->messages()
+                        ->where('content_type', 'text')
+                        ->orderBy('created_at')
+                        ->get();
+                    $assistantText = $aiChat->generateReply($history);
+
+                    $assistantMessage = $conversation->messages()->create([
+                        'role' => 'assistant',
+                        'content' => $assistantText,
+                        'content_type' => 'text',
+                    ]);
+                }
+
+                return [$userMessage, $assistantMessage];
+            });
         } catch (Throwable $e) {
-            return response()->json([
+            if ($attachmentPath) {
+                Storage::disk('public')->delete($attachmentPath);
+            }
+
+            $payload = [
                 'message' => $mode === 'image'
                     ? 'Failed to generate an image.'
                     : 'Failed to get a response from the AI provider.',
-                'error' => $e->getMessage(),
-                'user_message' => $userMessage,
-            ], 502);
+            ];
+
+            if (config('app.debug')) {
+                $payload['error'] = $e->getMessage();
+            }
+
+            return response()->json($payload, 502);
         }
 
         return response()->json([

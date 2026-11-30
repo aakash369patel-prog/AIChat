@@ -8,6 +8,9 @@ import AdminRoute from './components/AdminRoute'
 import AdminPanelPage from './pages/AdminPanelPage'
 import PaymentPlansPage from './pages/PaymentPlansPage'
 import RegisterPage from './pages/RegisterPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import AccountPage from './pages/AccountPage'
 import PageSeo from './components/PageSeo'
 
 function PublicOnly({ children }) {
@@ -46,12 +49,36 @@ export default function App() {
               </PublicOnly>
             }
           />
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicOnly>
+                <ForgotPasswordPage />
+              </PublicOnly>
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <PublicOnly>
+                <ResetPasswordPage />
+              </PublicOnly>
+            }
+          />
           <Route path="/" element={<ChatDashboard />} />
           <Route
             path="/plans"
             element={
               <ProtectedRoute>
                 <PaymentPlansPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <AccountPage />
               </ProtectedRoute>
             }
           />

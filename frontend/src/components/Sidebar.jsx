@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ThemeToggle from './ThemeToggle'
 import { BrandLockup } from './BrandLogo'
+import {
+  shouldShowSubscribePlanButton,
+  shouldShowUpgradeButton,
+} from '../utils/billingCta'
 
 export default function Sidebar({
   conversations,
@@ -11,6 +15,7 @@ export default function Sidebar({
   onRename,
   onDelete,
   user,
+  usage,
   onLogout,
   isGuest,
   open,
@@ -164,11 +169,27 @@ export default function Sidebar({
                 </div>
               </div>
               <Link
-                to="/plans"
+                to="/account"
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-[var(--chat-text-muted)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_40%,transparent)] hover:text-[var(--chat-accent)]"
               >
-                Upgrade plan
+                Account settings
               </Link>
+              {shouldShowSubscribePlanButton(usage) && (
+                <Link
+                  to="/plans"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-[var(--chat-text-muted)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_40%,transparent)] hover:text-[var(--chat-accent)]"
+                >
+                  Subscribe plan
+                </Link>
+              )}
+              {shouldShowUpgradeButton(usage) && (
+                <Link
+                  to="/plans"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-[var(--chat-text-muted)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_40%,transparent)] hover:text-[var(--chat-accent)]"
+                >
+                  Upgrade plan
+                </Link>
+              )}
               {user?.is_admin && (
                 <Link
                   to="/admin"

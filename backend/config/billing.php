@@ -32,10 +32,10 @@ return [
         [
             'id' => 'gemini_team',
             'name' => 'Team',
-            'description' => 'Team workspace with shared quotas and collaboration features.',
+            'description' => 'Same unlimited chat and images as Pro, priced for teams (multi-seat workspace coming soon).',
             'base_price_inr' => 8399,
             'billing_period' => 'month',
-            'prompts_included' => 'Unlimited team chat, images (up to 5 seats)',
+            'prompts_included' => 'Unlimited chat + images (team seats & sharing — roadmap)',
             'chat_prompt_limit' => null,
             'allows_image' => true,
         ],

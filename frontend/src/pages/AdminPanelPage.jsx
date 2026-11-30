@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
+import AdminPagination from '../components/AdminPagination'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ThemeToggle from '../components/ThemeToggle'
 import { BrandLockup } from '../components/BrandLogo'
@@ -81,13 +82,19 @@ function UsersSection() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [togglingId, setTogglingId] = useState(null)
+  const [listPage, setListPage] = useState(1)
+  const [listMeta, setListMeta] = useState(null)
 
-  const load = useCallback(async (q = '') => {
+  const load = useCallback(async (q = '', page = 1) => {
     setLoading(true)
     setError('')
     try {
-      const res = await api.get('/admin/users', { params: q ? { search: q } : {} })
+      const res = await api.get('/admin/users', {
+        params: { page, ...(q ? { search: q } : {}) },
+      })
       setUsers(res.data.data ?? [])
+      setListMeta(res.data)
+      setListPage(page)
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load users.')
     } finally {
@@ -101,7 +108,7 @@ function UsersSection() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    load(search.trim())
+    load(search.trim(), 1)
   }
 
   const startEdit = (u) => {
@@ -148,7 +155,7 @@ function UsersSection() {
         await api.post('/admin/users', { ...body, password: form.password })
       }
       resetForm()
-      await load(search.trim())
+      await load(search.trim(), listPage)
     } catch (err) {
       setError(err.response?.data?.message || 'Save failed.')
     }
@@ -161,7 +168,7 @@ function UsersSection() {
     setTogglingId(u.id)
     try {
       await api.patch(`/admin/users/${u.id}`, { is_active: nextActive })
-      await load(search.trim())
+      await load(search.trim(), listPage)
     } catch (err) {
       setError(err.response?.data?.message || `Failed to ${action} user.`)
     } finally {
@@ -176,7 +183,7 @@ function UsersSection() {
     try {
       await api.delete(`/admin/users/${deleteTarget.id}`)
       setDeleteTarget(null)
-      await load(search.trim())
+      await load(search.trim(), listPage)
     } catch (err) {
       setError(err.response?.data?.message || 'Delete failed.')
     } finally {
@@ -282,6 +289,10 @@ function UsersSection() {
               </tbody>
             </table>
             {users.length === 0 && <p className="mt-4 text-slate-500">No users found.</p>}
+            <AdminPagination
+              meta={listMeta}
+              onPageChange={(page) => load(search.trim(), page)}
+            />
           </div>
         )}
 
@@ -372,15 +383,21 @@ function UserActivitySection() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [listPage, setListPage] = useState(1)
+  const [usersMeta, setUsersMeta] = useState(null)
 
-  const load = useCallback(async (q = '') => {
+  const load = useCallback(async (q = '', page = 1) => {
     setLoading(true)
     setError('')
     try {
-      const res = await api.get('/admin/user-activity', { params: q ? { search: q } : {} })
+      const res = await api.get('/admin/user-activity', {
+        params: { page, ...(q ? { search: q } : {}) },
+      })
       setSummary(res.data.summary ?? null)
       setUsers(res.data.users?.data ?? [])
+      setUsersMeta(res.data.users ?? null)
       setRecent(res.data.recent ?? [])
+      setListPage(page)
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load user activity.')
     } finally {
@@ -394,7 +411,7 @@ function UserActivitySection() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    load(search.trim())
+    load(search.trim(), 1)
   }
 
   return (
@@ -471,6 +488,10 @@ function UserActivitySection() {
               </tbody>
             </table>
             {users.length === 0 && <p className="mt-4 text-slate-500">No users match your search.</p>}
+            <AdminPagination
+              meta={usersMeta}
+              onPageChange={(page) => load(search.trim(), page)}
+            />
           </div>
         )}
       </section>

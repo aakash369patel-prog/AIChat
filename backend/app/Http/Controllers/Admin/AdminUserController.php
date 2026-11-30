@@ -10,6 +10,43 @@ use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
+    /**
+     * @return list<string>
+     */
+    private function billingPlanIds(): array
+    {
+        return collect(config('billing.plans', []))->pluck('id')->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $resolved
+     */
+    private function subscriptionValidationError(array $validated, array $resolved): ?JsonResponse
+    {
+        $isSubscribed = array_key_exists('is_subscribed', $validated)
+            ? (bool) $validated['is_subscribed']
+            : (bool) $resolved['is_subscribed'];
+
+        if (! $isSubscribed) {
+            return null;
+        }
+
+        $planId = array_key_exists('subscribed_plan', $validated)
+            ? $validated['subscribed_plan']
+            : $resolved['subscribed_plan'];
+
+        $planIds = $this->billingPlanIds();
+
+        if ($planId === null || $planId === '' || ! in_array($planId, $planIds, true)) {
+            return response()->json([
+                'message' => 'Subscribed users must have a valid subscribed_plan (gemini_starter, gemini_pro, or gemini_team).',
+            ], 422);
+        }
+
+        return null;
+    }
+
     public function index(Request $request): JsonResponse
     {
         $search = $request->string('search')->trim()->toString();
@@ -38,8 +75,16 @@ class AdminUserController extends Controller
             'is_admin' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'is_subscribed' => ['sometimes', 'boolean'],
-            'subscribed_plan' => ['nullable', 'string', 'max:64'],
+            'subscribed_plan' => ['nullable', 'string', 'max:64', Rule::in($this->billingPlanIds())],
         ]);
+
+        $subscriptionError = $this->subscriptionValidationError($validated, [
+            'is_subscribed' => $validated['is_subscribed'] ?? false,
+            'subscribed_plan' => $validated['subscribed_plan'] ?? null,
+        ]);
+        if ($subscriptionError) {
+            return $subscriptionError;
+        }
 
         $user = User::create([
             'name' => $validated['name'],
@@ -64,8 +109,16 @@ class AdminUserController extends Controller
             'is_admin' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'is_subscribed' => ['sometimes', 'boolean'],
-            'subscribed_plan' => ['nullable', 'string', 'max:64'],
+            'subscribed_plan' => ['nullable', 'string', 'max:64', Rule::in($this->billingPlanIds())],
         ]);
+
+        $subscriptionError = $this->subscriptionValidationError($validated, [
+            'is_subscribed' => $user->is_subscribed,
+            'subscribed_plan' => $user->subscribed_plan,
+        ]);
+        if ($subscriptionError) {
+            return $subscriptionError;
+        }
 
         if (array_key_exists('is_admin', $validated) && ! $validated['is_admin'] && $user->id === $request->user()->id) {
             return response()->json(['message' => 'You cannot remove your own admin role.'], 422);
