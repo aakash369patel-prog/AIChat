@@ -42,7 +42,7 @@ export default function LoginPage() {
         style={{ boxShadow: 'var(--chat-card-shadow)' }}
       >
         <div className="mb-6">
-          <BrandLockup size="lg" layout="stacked" showTagline className="mb-1" />
+          <BrandLockup size="lg" layout="stacked" showTagline taglineProminent className="mb-1" />
           <p className="text-sm text-[var(--chat-text-muted)]">Sign in to continue chatting</p>
         </div>
 

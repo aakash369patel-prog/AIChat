@@ -20,6 +20,7 @@ export const defaultKeywords = [
   'conversational ai',
   'ai assistant',
   'gemini ai chat',
+  'jp ai',
   'ai chat platform',
   'chatbot platform',
   'ai chatbot builder',
@@ -30,29 +31,29 @@ export const defaultKeywords = [
 ].join(', ')
 
 const sharedDescription =
-  'Chat with AI using Google Gemini. Free trial prompts, saved conversations, image generation on Pro plans, and secure accounts — a modern conversational AI chatbot platform.'
+  'Chat with AI using Google Gemini. Free trial prompts, saved conversations, image generation on Pro plans, and secure accounts — JP AI, your conversational AI assistant.'
 
 export const routes = {
   '/': {
-    title: 'AI Chat Board — Free AI Chatbot & Gemini Assistant Online',
+    title: `${brand.name} — Free AI Chatbot & Gemini Assistant Online`,
     description: sharedDescription,
     keywords: defaultKeywords,
   },
   '/login': {
-    title: 'Log In — AI Chat Board | AI Chat Online',
+    title: `Log In — ${brand.name} | AI Chat Online`,
     description:
-      'Sign in to your AI Chat Board account. Continue Gemini-powered chats, conversation history, and billing plans.',
-    keywords: 'ai chat login, ai chatbot account, gemini chat sign in, conversational ai',
+      `Sign in to your ${brand.name} account. Continue Gemini-powered chats, conversation history, and billing plans.`,
+    keywords: 'ai chat login, ai chatbot account, gemini chat sign in, conversational ai, jp ai',
   },
   '/register': {
-    title: 'Create Account — Free AI Chat | AI Chat Board',
+    title: `Create Account — Free AI Chat | ${brand.name}`,
     description:
-      'Register free for AI Chat Board. Start chatting with Gemini AI, try free prompts, and upgrade when you need more.',
+      `Register free for ${brand.name}. Start chatting with Gemini AI, try free prompts, and upgrade when you need more.`,
     keywords:
-      'free ai chat, ai chatbot free, sign up ai assistant, gemini ai free trial, ai chat online',
+      'free ai chat, ai chatbot free, sign up ai assistant, gemini ai free trial, ai chat online, jp ai',
   },
   '/plans': {
-    title: 'Pricing & Plans — AI Chat Platform | AI Chat Board',
+    title: `Pricing & Plans — AI Chat Platform | ${brand.name}`,
     description:
       'Starter, Pro, and Team plans for AI chat and image generation. Compare quotas, models, and platform pricing.',
     keywords:

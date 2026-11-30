@@ -14,14 +14,14 @@ class BillingController extends Controller
 
         $plans = collect(config('billing.plans', []))->map(function (array $plan) use ($markup) {
             $base = (float) $plan['base_price_inr'];
-            $markupAmount = round($base * ($markup / 100));
-            $total = round($base + $markupAmount);
+            $markupAmount = round($base * ($markup / 100), 2);
+            $total = round($base + $markupAmount, 2);
 
             return [
                 ...$plan,
                 'markup_percent' => $markup,
-                'markup_amount_inr' => (int) $markupAmount,
-                'price_inr' => (int) $total,
+                'markup_amount_inr' => $markupAmount,
+                'price_inr' => $total,
             ];
         })->values();
 

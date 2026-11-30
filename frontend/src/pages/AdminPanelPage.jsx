@@ -37,7 +37,7 @@ export default function AdminPanelPage() {
             <ThemeToggle compact />
             <Link
               to="/"
-              className="rounded-lg border border-[var(--chat-border)] px-4 py-2 text-sm text-[var(--chat-text-muted)] transition hover:border-violet-500/40 hover:text-[var(--chat-text)]"
+              className="rounded-lg border border-[var(--chat-border)] px-4 py-2 text-sm text-[var(--chat-text-muted)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_40%,transparent)] hover:text-[var(--chat-text)]"
             >
               Back to chat
             </Link>
@@ -51,7 +51,7 @@ export default function AdminPanelPage() {
               onClick={() => setTab(item.id)}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                 tab === item.id
-                  ? 'bg-violet-600 text-white'
+                  ? 'rounded-accent-solid'
                   : 'text-slate-400 hover:bg-[var(--chat-surface-elevated)] hover:text-white'
               }`}
             >
@@ -196,7 +196,7 @@ function UsersSection() {
           />
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+            className="shrink-0 rounded-lg btn-accent px-4 py-2 text-sm font-medium text-white"
           >
             Search
           </button>
@@ -264,7 +264,7 @@ function UsersSection() {
                         <AdminIconButton
                           label="Edit user"
                           onClick={() => startEdit(u)}
-                          className="text-violet-400 hover:bg-violet-500/10"
+                          className="text-[var(--chat-accent)] hover:bg-[color-mix(in_srgb,var(--chat-accent-strong)_10%,transparent)]"
                         >
                           <EditIcon className="h-4 w-4" />
                         </AdminIconButton>
@@ -345,7 +345,7 @@ function UsersSection() {
           <div className="flex gap-2 pt-2">
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-violet-600 py-2 text-sm font-medium text-white hover:bg-violet-500"
+              className="btn-accent flex-1 rounded-lg py-2 text-sm font-medium text-white"
             >
               {editing ? 'Save changes' : 'Create user'}
             </button>
@@ -429,7 +429,7 @@ function UserActivitySection() {
           />
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+            className="shrink-0 rounded-lg btn-accent px-4 py-2 text-sm font-medium text-white"
           >
             Search
           </button>
@@ -603,7 +603,7 @@ function AiSettingsSection() {
       )}
 
       {message && (
-        <div className="mb-4 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">
+        <div className="notice-accent mb-4 px-3 py-2 text-sm">
           {message}
         </div>
       )}
@@ -633,7 +633,7 @@ function AiSettingsSection() {
         <Field label="Gemini image model" value={geminiImageModel} onChange={setGeminiImageModel} />
 
         <div className="border-t border-slate-700 pt-4">
-          <h3 className="mb-3 text-sm font-medium text-violet-200">OpenAI backup</h3>
+          <h3 className="text-accent mb-3 text-sm font-medium">OpenAI backup</h3>
           {settings && (
             <p className="mb-3 text-sm text-slate-300">
               Backup key:{' '}
@@ -664,7 +664,7 @@ function AiSettingsSection() {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-violet-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-60"
+          className="btn-accent rounded-lg px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
         >
           {saving ? 'Saving…' : 'Save credentials'}
         </button>
@@ -717,7 +717,7 @@ function AccountSection({ user, refreshUser }) {
     <section className="max-w-md rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
       <h2 className="mb-4 text-lg font-medium text-white">Admin account</h2>
       {message && (
-        <div className="mb-4 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">
+        <div className="notice-accent mb-4 px-3 py-2 text-sm">
           {message}
         </div>
       )}
@@ -746,7 +746,7 @@ function AccountSection({ user, refreshUser }) {
         />
         <button
           type="submit"
-          className="rounded-lg bg-violet-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-500"
+          className="btn-accent rounded-lg px-6 py-2.5 text-sm font-medium text-white"
         >
           Save account
         </button>

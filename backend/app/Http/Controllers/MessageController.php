@@ -9,7 +9,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Throwable;
 
 class MessageController extends Controller
@@ -69,6 +68,13 @@ class MessageController extends Controller
         if ($hasAttachment) {
             $file = $request->file('attachment');
             $attachmentMime = $file->getMimeType() ?: 'application/octet-stream';
+
+            if ($mode === 'image' && ! Str::startsWith($attachmentMime, 'image/')) {
+                return response()->json([
+                    'message' => 'Create image mode accepts image attachments only.',
+                ], 422);
+            }
+
             $extension = $file->getClientOriginalExtension() ?: 'bin';
             $attachmentPath = 'attachments/'.Str::uuid().'.'.$extension;
             Storage::disk('public')->put($attachmentPath, file_get_contents($file->getRealPath()));
@@ -97,10 +103,6 @@ class MessageController extends Controller
 
         try {
             if ($mode === 'image') {
-                if ($attachmentMime && ! Str::startsWith($attachmentMime, 'image/')) {
-                    throw new RuntimeException('Create image mode accepts image attachments only.');
-                }
-
                 $image = $aiChat->generateImage(
                     $content,
                     $attachmentBase64 ? $attachmentMime : null,
