@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 
 class UsageService
 {
+    public function __construct(private SubscriptionPlanService $subscriptionPlans) {}
+
     public function promptCount(User $user): int
     {
         $query = Message::query()
@@ -92,10 +94,7 @@ class UsageService
             return null;
         }
 
-        $plan = collect(config('billing.plans', []))
-            ->firstWhere('id', $user->subscribed_plan);
-
-        return is_array($plan) ? $plan : null;
+        return $this->subscriptionPlans->planArrayById($user->subscribed_plan);
     }
 
     public function chatPromptLimit(User $user): ?int
@@ -117,15 +116,15 @@ class UsageService
     public function canUseImage(User $user): bool
     {
         if (! $user->is_subscribed) {
-            return true;
+            return false;
         }
 
         $plan = $this->planForUser($user);
         if ($plan === null) {
-            return true;
+            return false;
         }
 
-        return (bool) ($plan['allows_image'] ?? true);
+        return (bool) ($plan['allows_image'] ?? false);
     }
 
     public function hasValidSubscriptionPlan(User $user): bool

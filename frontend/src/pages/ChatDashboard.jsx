@@ -310,7 +310,7 @@ export default function ChatDashboard() {
     }
 
     if (mode === 'image' && usage?.allows_image === false) {
-      setError('Image generation requires Pro or Team. Starter is chat-only.')
+      setError('Image generation is available on Pro and Team plans only.')
       return
     }
 
@@ -482,6 +482,7 @@ export default function ChatDashboard() {
         isGuest={!isAuthenticated}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        activeNav="chat"
       />
       <ChatPanel
         messages={messages}

@@ -47,7 +47,7 @@ class MessageController extends Controller
 
         if ($mode === 'image' && ! $usage->canUseImage($request->user())) {
             return response()->json([
-                'message' => 'Image generation is not included in the Starter plan. Upgrade to Pro or Team.',
+                'message' => 'Image generation is available on Pro and Team plans only.',
                 'code' => 'image_not_allowed',
                 'usage' => $usage->summary($request->user()),
             ], 403);

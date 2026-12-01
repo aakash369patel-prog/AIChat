@@ -9,18 +9,16 @@ use Illuminate\Support\Str;
 
 class BillingService
 {
+    public function __construct(private SubscriptionPlanService $subscriptionPlans) {}
+
     public function planPriceInr(string $planId): ?int
     {
-        $plan = collect(config('billing.plans', []))->firstWhere('id', $planId);
-        if (! is_array($plan)) {
+        $plan = $this->subscriptionPlans->planArrayById($planId);
+        if ($plan === null) {
             return null;
         }
 
-        $markup = (int) config('billing.markup_percent', 20);
-        $base = (float) ($plan['base_price_inr'] ?? 0);
-        $markupAmount = round($base * ($markup / 100));
-
-        return (int) round($base + $markupAmount);
+        return $this->subscriptionPlans->priceInrWithMarkup($plan);
     }
 
     /**
@@ -28,9 +26,7 @@ class BillingService
      */
     public function planById(string $planId): ?array
     {
-        $plan = collect(config('billing.plans', []))->firstWhere('id', $planId);
-
-        return is_array($plan) ? $plan : null;
+        return $this->subscriptionPlans->planArrayById($planId);
     }
 
     public function recordSubscriptionInvoice(User $user, string $planId, ?Carbon $paidAt = null): ?SubscriptionInvoice

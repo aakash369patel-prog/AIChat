@@ -27,6 +27,7 @@ export default function Sidebar({
   isGuest,
   open,
   onClose,
+  activeNav = 'chat',
 }) {
   const [editingId, setEditingId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
@@ -114,6 +115,11 @@ export default function Sidebar({
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
+
+        <nav className="space-y-1 px-3 pt-2" aria-label="Main">
+          <NavItem to="/" active={activeNav === 'chat'} icon={ChatBubbleIcon} label="Chat" onNavigate={onClose} />
+          <NavItem to="/images" active={activeNav === 'images'} icon={ImageNavIcon} label="Images" onNavigate={onClose} />
+        </nav>
 
         <div className="space-y-2 p-3">
           <button
@@ -408,6 +414,35 @@ function SectionLabel({ label }) {
         {label}
       </span>
     </div>
+  )
+}
+
+function NavItem({ to, active, icon: Icon, label, onNavigate }) {
+  return (
+    <Link
+      to={to}
+      onClick={() => onNavigate?.()}
+      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+        active
+          ? 'bg-[var(--chat-surface-elevated)] text-[var(--chat-text)]'
+          : 'text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)]/70 hover:text-[var(--chat-text)]'
+      }`}
+    >
+      <Icon className="h-4 w-4 shrink-0 opacity-80" />
+      {label}
+    </Link>
+  )
+}
+
+function ImageNavIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"
+      />
+    </svg>
   )
 }
 

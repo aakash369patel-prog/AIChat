@@ -27,7 +27,6 @@ class AdminUserSubscriptionsController extends Controller
 
         $query = User::query()
             ->withCount('subscriptionInvoices')
-            ->with(['subscriptionInvoices' => fn ($q) => $q->orderByDesc('paid_at')->limit(5)])
             ->orderByDesc('is_subscribed')
             ->orderByDesc('subscribed_at')
             ->orderByDesc('created_at');
