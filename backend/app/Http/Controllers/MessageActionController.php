@@ -92,7 +92,9 @@ class MessageActionController extends Controller
                     ->orderBy('created_at')
                     ->get();
 
-                $assistantText = $aiChat->generateReply($history);
+                $conversation->loadMissing('project');
+                $systemContext = $this->projectSystemContext($conversation);
+                $assistantText = $aiChat->generateReply($history, $systemContext);
 
                 $assistantMessage = $conversation->messages()->create([
                     'role' => 'assistant',
@@ -115,5 +117,21 @@ class MessageActionController extends Controller
             'conversation' => $conversation->fresh(),
             'usage' => $usage->summary($request->user()),
         ]);
+    }
+
+    private function projectSystemContext(Conversation $conversation): ?string
+    {
+        $project = $conversation->project;
+
+        if ($project === null) {
+            return null;
+        }
+
+        $instructions = trim($project->description ?? '');
+        if ($instructions === '') {
+            return 'The user is working in a project titled "'.$project->name.'".';
+        }
+
+        return 'The user is working in a project titled "'.$project->name."\".\n\nProject instructions:\n".$instructions;
     }
 }

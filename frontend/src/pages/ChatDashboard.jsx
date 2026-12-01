@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import ChatPanel from '../components/ChatPanel'
 import CreditLimitModal from '../components/CreditLimitModal'
+import NewProjectModal from '../components/NewProjectModal'
 import Sidebar from '../components/Sidebar'
 import { useAuth } from '../context/AuthContext'
 
@@ -13,6 +14,9 @@ export default function ChatDashboard() {
   const redirectToLogin = () => {
     navigate('/login', { state: { from: '/' } })
   }
+  const [projects, setProjects] = useState([])
+  const [activeProjectId, setActiveProjectId] = useState(null)
+  const [savingProject, setSavingProject] = useState(false)
   const [conversations, setConversations] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [messages, setMessages] = useState([])
@@ -24,8 +28,16 @@ export default function ChatDashboard() {
   const [creditModalOpen, setCreditModalOpen] = useState(false)
   const [chatMode, setChatMode] = useState('chat')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
+  const [newProjectBusy, setNewProjectBusy] = useState(false)
+  const [newProjectError, setNewProjectError] = useState('')
 
   const activeConversation = conversations.find((c) => c.id === activeId)
+  const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
+  const projectView = Boolean(activeProject && !activeId)
+  const projectChats = activeProjectId
+    ? conversations.filter((c) => c.project_id === activeProjectId)
+    : []
 
   const loadUsage = useCallback(async () => {
     try {
@@ -34,6 +46,15 @@ export default function ChatDashboard() {
       return res.data.usage
     } catch {
       return null
+    }
+  }, [])
+
+  const loadProjects = useCallback(async () => {
+    try {
+      const res = await api.get('/projects')
+      setProjects(res.data.projects)
+    } catch {
+      setError('Failed to load projects.')
     }
   }, [])
 
@@ -69,42 +90,168 @@ export default function ChatDashboard() {
   useEffect(() => {
     if (authLoading) return
     if (!isAuthenticated) {
+      setProjects([])
       setConversations([])
       setMessages([])
       setActiveId(null)
+      setActiveProjectId(null)
       setUsage(null)
       setLoadingList(false)
       setError('')
       return
     }
+    loadProjects()
     loadConversations()
     loadUsage()
-  }, [loadConversations, loadUsage, isAuthenticated, authLoading])
+  }, [loadProjects, loadConversations, loadUsage, isAuthenticated, authLoading])
 
   useEffect(() => {
     loadMessages(activeId)
   }, [activeId, loadMessages])
+
+  const createConversation = async (projectId = null) => {
+    const res = await api.post('/conversations', {
+      project_id: projectId,
+    })
+    const created = res.data.conversation
+    setConversations((prev) => [created, ...prev])
+    setActiveId(created.id)
+    if (projectId) {
+      setActiveProjectId(projectId)
+    }
+    setMessages([])
+    return created.id
+  }
 
   const handleNewChat = async () => {
     if (!isAuthenticated) {
       redirectToLogin()
       return
     }
+    setActiveProjectId(null)
     setError('')
     try {
-      const res = await api.post('/conversations')
-      const created = res.data.conversation
-      setConversations((prev) => [created, ...prev])
-      setActiveId(created.id)
-      setMessages([])
+      await createConversation(null)
     } catch {
       setError('Could not create a new chat.')
     }
   }
 
-  const handleSelect = (id) => {
-    setActiveId(id)
+  const handleNewChatInProject = async (projectId) => {
+    if (!isAuthenticated) {
+      redirectToLogin()
+      return
+    }
+    const id = projectId ?? activeProjectId
+    if (!id) return
+    setActiveProjectId(id)
     setError('')
+    try {
+      await createConversation(id)
+    } catch {
+      setError('Could not create a new chat.')
+    }
+  }
+
+  const handleOpenNewProject = () => {
+    if (!isAuthenticated) {
+      redirectToLogin()
+      return
+    }
+    setNewProjectError('')
+    setNewProjectOpen(true)
+  }
+
+  const handleCreateProject = async ({ folderName, description }) => {
+    setNewProjectBusy(true)
+    setNewProjectError('')
+    try {
+      const res = await api.post('/projects', {
+        name: folderName,
+        description: description || null,
+      })
+      const created = res.data.project
+      setProjects((prev) => [created, ...prev])
+      setActiveProjectId(created.id)
+      setActiveId(null)
+      setMessages([])
+      setNewProjectOpen(false)
+    } catch {
+      setNewProjectError('Could not create project.')
+    } finally {
+      setNewProjectBusy(false)
+    }
+  }
+
+  const handleSelectProject = (projectId) => {
+    setActiveProjectId(projectId)
+    setActiveId(null)
+    setMessages([])
+    setError('')
+  }
+
+  const handleSaveProject = async ({ name, description }) => {
+    if (!activeProjectId) return
+    setSavingProject(true)
+    setError('')
+    try {
+      const res = await api.patch(`/projects/${activeProjectId}`, {
+        name,
+        description,
+      })
+      setProjects((prev) =>
+        prev.map((p) => (p.id === activeProjectId ? res.data.project : p)),
+      )
+    } catch {
+      setError('Could not update project.')
+    } finally {
+      setSavingProject(false)
+    }
+  }
+
+  const handleDeleteProject = async (projectId) => {
+    if (!window.confirm('Delete this project? Chats will stay in your history.')) return
+    try {
+      await api.delete(`/projects/${projectId}`)
+      setProjects((prev) => prev.filter((p) => p.id !== projectId))
+      setConversations((prev) =>
+        prev.map((c) => (c.project_id === projectId ? { ...c, project_id: null } : c)),
+      )
+      if (activeProjectId === projectId) {
+        setActiveProjectId(null)
+        setActiveId(null)
+        setMessages([])
+      }
+    } catch {
+      setError('Could not delete project.')
+    }
+  }
+
+  const handleMoveConversation = async (conversationId, projectId) => {
+    try {
+      const res = await api.patch(`/conversations/${conversationId}`, {
+        project_id: projectId,
+      })
+      setConversations((prev) =>
+        prev.map((c) => (c.id === conversationId ? res.data.conversation : c)),
+      )
+      if (activeId === conversationId) {
+        setActiveProjectId(projectId)
+      }
+    } catch {
+      setError('Could not move chat.')
+    }
+  }
+
+  const handleSelect = (id) => {
+    const conversation = conversations.find((c) => c.id === id)
+    setActiveId(id)
+    setActiveProjectId(conversation?.project_id ?? null)
+    setError('')
+  }
+
+  const handleSelectProjectChat = (id) => {
+    handleSelect(id)
   }
 
   const handleRename = async (id, title) => {
@@ -142,7 +289,17 @@ export default function ChatDashboard() {
       return
     }
 
-    if (!activeId) {
+    let conversationId = activeId
+    if (!conversationId && activeProjectId) {
+      try {
+        conversationId = await createConversation(activeProjectId)
+      } catch {
+        setError('Could not create a new chat.')
+        return
+      }
+    }
+
+    if (!conversationId) {
       setError('Create or select a conversation first.')
       return
     }
@@ -187,7 +344,7 @@ export default function ChatDashboard() {
             })()
           : { content: text, mode }
 
-      const res = await api.post(`/conversations/${activeId}/messages`, payload)
+      const res = await api.post(`/conversations/${conversationId}/messages`, payload)
       if (optimistic.attachment_url?.startsWith('blob:')) {
         URL.revokeObjectURL(optimistic.attachment_url)
       }
@@ -306,10 +463,17 @@ export default function ChatDashboard() {
   return (
     <div className="flex h-full min-h-screen bg-[var(--chat-bg)]">
       <Sidebar
+        projects={loadingList ? [] : projects}
         conversations={loadingList ? [] : conversations}
         activeId={activeId}
+        activeProjectId={activeProjectId}
         onSelect={handleSelect}
+        onSelectProject={handleSelectProject}
         onNewChat={handleNewChat}
+        onNewChatInProject={handleNewChatInProject}
+        onNewProject={handleOpenNewProject}
+        onDeleteProject={handleDeleteProject}
+        onMoveConversation={handleMoveConversation}
         onRename={handleRename}
         onDelete={handleDelete}
         user={user}
@@ -335,11 +499,25 @@ export default function ChatDashboard() {
         onModeChange={setChatMode}
         onOpenSidebar={() => setSidebarOpen(true)}
         onEditMessage={handleEditMessage}
+        activeProject={activeProject}
+        projectChats={projectChats}
+        projectView={projectView}
+        savingProject={savingProject}
+        onSaveProject={handleSaveProject}
+        onSelectProjectChat={handleSelectProjectChat}
+        onNewChatInProject={() => handleNewChatInProject(activeProjectId)}
       />
       <CreditLimitModal
         open={creditModalOpen}
         usage={usage}
         onClose={() => setCreditModalOpen(false)}
+      />
+      <NewProjectModal
+        open={newProjectOpen}
+        busy={newProjectBusy}
+        error={newProjectError}
+        onClose={() => setNewProjectOpen(false)}
+        onSubmit={handleCreateProject}
       />
     </div>
   )

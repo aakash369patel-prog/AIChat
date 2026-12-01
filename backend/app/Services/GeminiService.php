@@ -15,7 +15,7 @@ class GeminiService
         private readonly AiConfigService $aiConfig,
     ) {}
 
-    public function generateReply(Collection $messages): string
+    public function generateReply(Collection $messages, ?string $systemContext = null): string
     {
         $apiKey = $this->aiConfig->geminiApiKey();
         $model = $this->aiConfig->geminiModel();
@@ -39,9 +39,16 @@ class GeminiService
         );
 
         try {
+            $payload = ['contents' => $contents];
+            if (is_string($systemContext) && trim($systemContext) !== '') {
+                $payload['systemInstruction'] = [
+                    'parts' => [['text' => trim($systemContext)]],
+                ];
+            }
+
             $response = Http::timeout(120)
                 ->withHeaders(['x-goog-api-key' => $apiKey])
-                ->post($url, ['contents' => $contents]);
+                ->post($url, $payload);
 
             $response->throw();
 

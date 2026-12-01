@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { BrandLockup, BrandMark } from './BrandLogo'
+import ProjectHome from './ProjectHome'
 import {
   shouldShowSubscribePlanButton,
   shouldShowUpgradeButton,
@@ -28,6 +29,13 @@ export default function ChatPanel({
   onModeChange,
   onOpenSidebar,
   onEditMessage,
+  activeProject,
+  projectChats,
+  projectView,
+  savingProject,
+  onSaveProject,
+  onSelectProjectChat,
+  onNewChatInProject,
 }) {
   const [input, setInput] = useState('')
   const [attachment, setAttachment] = useState(null)
@@ -107,7 +115,9 @@ export default function ChatPanel({
           <MenuIcon className="h-5 w-5" />
         </button>
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--chat-text)] md:text-base">
-          {conversationTitle || 'New conversation'}
+          {projectView && activeProject
+            ? activeProject.name
+            : conversationTitle || 'New conversation'}
         </h2>
         {usage && usage.prompts_limit != null && !usage.is_unlimited && (
           <UsagePill usage={usage} onUpgradeClick={onUpgradeClick} />
@@ -126,7 +136,18 @@ export default function ChatPanel({
           </div>
         )}
 
-        {!loading && messages.length === 0 && (
+        {!loading && messages.length === 0 && projectView && activeProject && (
+          <ProjectHome
+            project={activeProject}
+            chats={projectChats}
+            saving={savingProject}
+            onSaveProject={onSaveProject}
+            onSelectChat={onSelectProjectChat}
+            onNewChat={onNewChatInProject}
+          />
+        )}
+
+        {!loading && messages.length === 0 && !projectView && (
           <EmptyState
             guestMode={guestMode}
             isImageMode={isImageMode}

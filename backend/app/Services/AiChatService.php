@@ -15,11 +15,11 @@ class AiChatService
         private readonly AiConfigService $aiConfig,
     ) {}
 
-    public function generateReply(Collection $messages): string
+    public function generateReply(Collection $messages, ?string $systemContext = null): string
     {
         return $this->withGeminiFallback(
-            fn () => $this->gemini->generateReply($messages),
-            fn () => $this->openAi->generateReply($messages),
+            fn () => $this->gemini->generateReply($messages, $systemContext),
+            fn () => $this->openAi->generateReply($messages, $systemContext),
             'chat',
         );
     }
