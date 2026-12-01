@@ -27,6 +27,7 @@ export default function ChatPanel({
   mode,
   onModeChange,
   onOpenSidebar,
+  onEditMessage,
 }) {
   const [input, setInput] = useState('')
   const [attachment, setAttachment] = useState(null)
@@ -136,7 +137,13 @@ export default function ChatPanel({
         {messages.length > 0 && (
           <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
             {messages.map((message) => (
-              <MessageRow key={message.id} message={message} />
+              <MessageRow
+                key={message.id}
+                message={message}
+                guestMode={guestMode}
+                sending={sending}
+                onEditMessage={onEditMessage}
+              />
             ))}
 
             {sending && (
@@ -368,15 +375,26 @@ function ModeToggle({ mode, onChange, disabled, allowsImage }) {
   )
 }
 
-function MessageRow({ message }) {
+function MessageRow({ message, guestMode, sending, onEditMessage }) {
   const isUser = message.role === 'user'
   if (isUser) {
-    return <UserMessage message={message} />
+    return (
+      <UserMessage
+        message={message}
+        guestMode={guestMode}
+        sending={sending}
+        onEditMessage={onEditMessage}
+      />
+    )
   }
   return <AssistantMessage message={message} />
 }
 
-function UserMessage({ message }) {
+function UserMessage({ message, guestMode, sending, onEditMessage }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const editRef = useRef(null)
+
   const textContent =
     message.content && message.content !== '[Attachment]'
       ? message.content
@@ -384,30 +402,124 @@ function UserMessage({ message }) {
         ? message.content
         : null
 
+  const canEdit =
+    !guestMode &&
+    Boolean(onEditMessage) &&
+    Boolean(textContent) &&
+    !message.attachment_url &&
+    message.content_type !== 'image' &&
+    !String(message.id).startsWith('temp-')
+
+  useEffect(() => {
+    if (editing) {
+      editRef.current?.focus()
+    }
+  }, [editing])
+
+  const startEdit = () => {
+    if (!canEdit || sending) return
+    setDraft(textContent)
+    setEditing(true)
+  }
+
+  const cancelEdit = () => {
+    setEditing(false)
+    setDraft('')
+  }
+
+  const saveEdit = () => {
+    const next = draft.trim()
+    if (!next || next === textContent || sending) {
+      cancelEdit()
+      return
+    }
+    setEditing(false)
+    onEditMessage?.(message, next)
+  }
+
   return (
-    <div className="animate-message-in flex justify-end gap-3 py-3">
-      <div className="max-w-[min(85%,36rem)] rounded-[1.25rem] rounded-br-md bg-[var(--chat-surface-elevated)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--chat-text)] ring-1 ring-[var(--chat-border-subtle)]">
-        {message.attachment_url && (
-          <div className="mb-2">
-            {message.attachment_mime?.startsWith('image/') ? (
-              <img
-                src={message.attachment_url}
-                alt="Attached"
-                className="max-h-52 rounded-lg object-contain"
-              />
+    <div className="group animate-message-in flex justify-end gap-3 py-3">
+      <div className="flex max-w-[min(85%,36rem)] flex-col items-end gap-1">
+        <div className="rounded-[1.25rem] rounded-br-md bg-[var(--chat-surface-elevated)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--chat-text)] ring-1 ring-[var(--chat-border-subtle)]">
+          {message.attachment_url && (
+            <div className="mb-2">
+              {message.attachment_mime?.startsWith('image/') ? (
+                <img
+                  src={message.attachment_url}
+                  alt="Attached"
+                  className="max-h-52 rounded-lg object-contain"
+                />
+              ) : (
+                <a
+                  href={message.attachment_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-violet-400 underline"
+                >
+                  View attachment
+                </a>
+              )}
+            </div>
+          )}
+          {editing ? (
+            <textarea
+              ref={editRef}
+              rows={3}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  cancelEdit()
+                }
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault()
+                  saveEdit()
+                }
+              }}
+              disabled={sending}
+              className="w-full min-w-[12rem] resize-y bg-transparent text-[var(--chat-text)] outline-none"
+            />
+          ) : (
+            textContent && <p className="whitespace-pre-wrap">{textContent}</p>
+          )}
+        </div>
+        {canEdit && (
+          <div
+            className={`flex flex-wrap justify-end gap-1 ${editing ? 'opacity-100' : 'opacity-0 transition group-hover:opacity-100'}`}
+          >
+            {editing ? (
+              <>
+                <button
+                  type="button"
+                  onClick={cancelEdit}
+                  disabled={sending}
+                  className="rounded-lg px-2 py-1 text-xs text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)] hover:text-white disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveEdit}
+                  disabled={sending || !draft.trim()}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--chat-accent)] hover:bg-[var(--chat-surface-elevated)] disabled:opacity-50"
+                >
+                  Save & resend
+                </button>
+              </>
             ) : (
-              <a
-                href={message.attachment_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-violet-400 underline"
+              <button
+                type="button"
+                onClick={startEdit}
+                disabled={sending}
+                className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)] hover:text-white disabled:opacity-50"
               >
-                View attachment
-              </a>
+                <EditIcon className="h-3.5 w-3.5" />
+                Edit prompt
+              </button>
             )}
           </div>
         )}
-        {textContent && <p className="whitespace-pre-wrap">{textContent}</p>}
       </div>
     </div>
   )
@@ -570,6 +682,18 @@ function CopyIcon({ className }) {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.849-1.547 1.26-2.666 1.26h-3c-1.12 0-2.312-.411-2.666-1.26m0 0a2.25 2.25 0 00-2.115-1.47M6.75 15.75v1.5a2.25 2.25 0 002.25 2.25h6a2.25 2.25 0 002.25-2.25v-1.5m-9 0V9.75a2.25 2.25 0 012.25-2.25h6a2.25 2.25 0 012.25 2.25v6"
+      />
+    </svg>
+  )
+}
+
+function EditIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
       />
     </svg>
   )

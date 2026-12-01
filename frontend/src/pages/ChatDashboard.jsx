@@ -231,6 +231,78 @@ export default function ChatDashboard() {
     }
   }
 
+  const handleEditMessage = async (message, content) => {
+    if (!isAuthenticated) {
+      redirectToLogin()
+      return
+    }
+
+    if (!activeId) {
+      return
+    }
+
+    if (usage?.credit_limit_reached) {
+      openCreditLimit()
+      return
+    }
+
+    setSending(true)
+    setError('')
+
+    setMessages((prev) => {
+      const idx = prev.findIndex((m) => m.id === message.id)
+      if (idx === -1) return prev
+      const kept = prev.slice(0, idx + 1).map((m) => (m.id === message.id ? { ...m, content } : m))
+      return [
+        ...kept,
+        { id: 'temp-assistant', role: 'assistant', content: '', content_type: 'text' },
+      ]
+    })
+
+    try {
+      const res = await api.patch(`/conversations/${activeId}/messages/${message.id}`, {
+        content,
+      })
+
+      setMessages((prev) => {
+        const idx = prev.findIndex((m) => m.id === res.data.user_message.id)
+        const head =
+          idx === -1
+            ? prev.filter((m) => m.id !== 'temp-assistant')
+            : prev.slice(0, idx).filter((m) => m.id !== 'temp-assistant')
+        return [...head, res.data.user_message, res.data.assistant_message]
+      })
+
+      setConversations((prev) => {
+        const updated = res.data.conversation
+        const rest = prev.filter((c) => c.id !== updated.id)
+        return [updated, ...rest]
+      })
+
+      if (res.data.usage) {
+        setUsage(res.data.usage)
+        if (res.data.usage.credit_limit_reached) {
+          openCreditLimit()
+        }
+      } else {
+        await loadUsage()
+      }
+    } catch (err) {
+      await loadMessages(activeId)
+      if (err.response?.status === 402 || err.response?.data?.code === 'credit_limit_reached') {
+        if (err.response?.data?.usage) {
+          setUsage(err.response.data.usage)
+        }
+        openCreditLimit()
+        setError('')
+      } else {
+        setError(err.response?.data?.message || 'Failed to edit message.')
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
   return (
     <div className="flex h-full min-h-screen bg-[var(--chat-bg)]">
       <Sidebar
@@ -262,6 +334,7 @@ export default function ChatDashboard() {
         mode={chatMode}
         onModeChange={setChatMode}
         onOpenSidebar={() => setSidebarOpen(true)}
+        onEditMessage={handleEditMessage}
       />
       <CreditLimitModal
         open={creditModalOpen}

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AdminUserSubscriptionsController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\MessageActionController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\UsageController;
@@ -40,6 +41,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy']);
 
     Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
+    Route::patch('/conversations/{conversation}/messages/{message}', [MessageActionController::class, 'update']);
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/account', [AdminAccountController::class, 'show']);
