@@ -98,7 +98,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-violet-600 py-2.5 font-medium text-white transition hover:bg-violet-500 disabled:opacity-60"
+            className="btn-accent w-full py-2.5"
           >
             {submitting ? 'Creating account...' : 'Register'}
           </button>
@@ -106,7 +106,7 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-[var(--chat-text-muted)]">
           Already have an account?{' '}
-          <Link to="/login" className="text-violet-400 hover:text-violet-300">
+          <Link to="/login" className="link-accent">
             Sign in
           </Link>
         </p>

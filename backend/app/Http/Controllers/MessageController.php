@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Services\AiChatService;
 use App\Services\UsageService;
+use App\Support\ImageCreationIntent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +28,6 @@ class MessageController extends Controller
         $validated = $request->validate([
             'content' => ['nullable', 'string', 'max:10000'],
             'mode' => ['sometimes', 'string', 'in:chat,image'],
-            'attachment' => [
-                'nullable',
-                'file',
-                'max:10240',
-                'mimes:jpeg,jpg,png,gif,webp,pdf',
-            ],
         ]);
 
         $content = trim($validated['content'] ?? '');
@@ -45,9 +40,22 @@ class MessageController extends Controller
             ], 422);
         }
 
+        if ($mode === 'chat' && $content !== '' && ImageCreationIntent::detects($content)) {
+            if (! $usage->canUseImage($request->user())) {
+                return response()->json([
+                    'message' => 'Image generation is available on Pro and Team plans only.',
+                    'code' => 'image_not_allowed',
+                    'usage' => $usage->summary($request->user()),
+                ], 403);
+            }
+
+            $mode = 'image';
+            $content = ImageCreationIntent::extractPrompt($content);
+        }
+
         if ($mode === 'image' && ! $usage->canUseImage($request->user())) {
             return response()->json([
-                'message' => 'Image generation is not included in the Starter plan. Upgrade to Pro or Team.',
+                'message' => 'Image generation is available on Pro and Team plans only.',
                 'code' => 'image_not_allowed',
                 'usage' => $usage->summary($request->user()),
             ], 403);
@@ -69,13 +77,6 @@ class MessageController extends Controller
         if ($hasAttachment) {
             $file = $request->file('attachment');
             $attachmentMime = $file->getMimeType() ?: 'application/octet-stream';
-
-            if ($mode === 'image' && ! Str::startsWith($attachmentMime, 'image/')) {
-                return response()->json([
-                    'message' => 'Create image mode accepts image attachments only.',
-                ], 422);
-            }
-
             $extension = $file->getClientOriginalExtension() ?: 'bin';
             $attachmentPath = 'attachments/'.Str::uuid().'.'.$extension;
             Storage::disk('public')->put($attachmentPath, file_get_contents($file->getRealPath()));
@@ -135,7 +136,7 @@ class MessageController extends Controller
                         ->where('content_type', 'text')
                         ->orderBy('created_at')
                         ->get();
-                    $assistantText = $aiChat->generateReply($history);
+                    $assistantText = $aiChat->generateReply($history, $this->projectSystemContext($conversation));
 
                     $assistantMessage = $conversation->messages()->create([
                         'role' => 'assistant',
@@ -170,5 +171,22 @@ class MessageController extends Controller
             'conversation' => $conversation->fresh(),
             'usage' => $usage->summary($request->user()),
         ]);
+    }
+
+    private function projectSystemContext(Conversation $conversation): ?string
+    {
+        $conversation->loadMissing('project');
+        $project = $conversation->project;
+
+        if ($project === null) {
+            return null;
+        }
+
+        $instructions = trim($project->description ?? '');
+        if ($instructions === '') {
+            return 'The user is working in a project titled "'.$project->name.'".';
+        }
+
+        return 'The user is working in a project titled "'.$project->name."\".\n\nProject instructions:\n".$instructions;
     }
 }

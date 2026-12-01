@@ -76,6 +76,59 @@ class AiConfigService
         return (string) config('services.openai.image_model', 'dall-e-3');
     }
 
+    public function cloudflareAccountId(): ?string
+    {
+        $fromDb = AppSetting::getValue('cloudflare_account_id');
+
+        if ($fromDb !== null && $fromDb !== '') {
+            return $fromDb;
+        }
+
+        $fromEnv = config('services.cloudflare.account_id');
+
+        return is_string($fromEnv) && $fromEnv !== '' ? $fromEnv : null;
+    }
+
+    public function cloudflareApiToken(): ?string
+    {
+        $fromDb = AppSetting::getValue('cloudflare_api_token');
+
+        if ($fromDb !== null && $fromDb !== '') {
+            return $fromDb;
+        }
+
+        $fromEnv = config('services.cloudflare.api_token');
+
+        return is_string($fromEnv) && $fromEnv !== '' ? $fromEnv : null;
+    }
+
+    public function cloudflareImageModel(): string
+    {
+        $fromDb = AppSetting::getValue('cloudflare_image_model');
+
+        if ($fromDb !== null && $fromDb !== '') {
+            return $fromDb;
+        }
+
+        return (string) config('services.cloudflare.image_model', '@cf/black-forest-labs/flux-1-schnell');
+    }
+
+    public function cloudflareImageConfigured(): bool
+    {
+        $accountId = $this->cloudflareAccountId();
+        $token = $this->cloudflareApiToken();
+
+        return is_string($accountId) && $accountId !== ''
+            && is_string($token) && $token !== '';
+    }
+
+    public function cloudflareCredentialsSource(): string
+    {
+        $fromDb = AppSetting::getValue('cloudflare_api_token');
+
+        return $fromDb !== null && $fromDb !== '' ? 'database' : 'env';
+    }
+
     public function apiKeySource(): string
     {
         $fromDb = AppSetting::getValue('gemini_api_key');
@@ -113,12 +166,20 @@ class AiConfigService
 
         $openAiKey = $this->openAiApiKey();
 
+        $cloudflareToken = $this->cloudflareApiToken();
+
         return [
             'gemini_api_key_masked' => $this->maskSecret($apiKey),
             'gemini_api_key_configured' => $apiKey !== null && $apiKey !== '',
             'gemini_api_key_source' => $this->apiKeySource(),
             'gemini_model' => $this->geminiModel(),
             'gemini_image_model' => $this->geminiImageModel(),
+            'cloudflare_account_id' => $this->cloudflareAccountId(),
+            'cloudflare_api_token_masked' => $this->maskSecret($cloudflareToken),
+            'cloudflare_api_token_configured' => $cloudflareToken !== null && $cloudflareToken !== '',
+            'cloudflare_credentials_source' => $this->cloudflareCredentialsSource(),
+            'cloudflare_image_model' => $this->cloudflareImageModel(),
+            'cloudflare_image_enabled' => $this->cloudflareImageConfigured(),
             'openai_api_key_masked' => $this->maskSecret($openAiKey),
             'openai_api_key_configured' => $openAiKey !== null && $openAiKey !== '',
             'openai_api_key_source' => $this->openAiApiKeySource(),
@@ -163,6 +224,22 @@ class AiConfigService
 
         if (array_key_exists('openai_image_model', $validated) && $validated['openai_image_model'] !== null) {
             AppSetting::setValue('openai_image_model', $validated['openai_image_model']);
+        }
+
+        if (array_key_exists('cloudflare_account_id', $validated) && $validated['cloudflare_account_id'] !== null) {
+            AppSetting::setValue('cloudflare_account_id', $validated['cloudflare_account_id']);
+        }
+
+        if (array_key_exists('cloudflare_api_token', $validated) && $validated['cloudflare_api_token'] !== null) {
+            AppSetting::setValue('cloudflare_api_token', $validated['cloudflare_api_token']);
+        }
+
+        if (array_key_exists('clear_cloudflare_api_token', $validated) && $validated['clear_cloudflare_api_token']) {
+            AppSetting::setValue('cloudflare_api_token', null);
+        }
+
+        if (array_key_exists('cloudflare_image_model', $validated) && $validated['cloudflare_image_model'] !== null) {
+            AppSetting::setValue('cloudflare_image_model', $validated['cloudflare_image_model']);
         }
     }
 }

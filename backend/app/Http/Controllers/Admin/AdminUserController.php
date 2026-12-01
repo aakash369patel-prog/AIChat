@@ -5,19 +5,24 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\BillingService;
+use App\Services\SubscriptionPlanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
-    public function __construct(private BillingService $billingService) {}
+    public function __construct(
+        private BillingService $billingService,
+        private SubscriptionPlanService $subscriptionPlans,
+    ) {}
+
     /**
      * @return list<string>
      */
     private function billingPlanIds(): array
     {
-        return collect(config('billing.plans', []))->pluck('id')->all();
+        return $this->subscriptionPlans->allIds();
     }
 
     /**
@@ -42,7 +47,7 @@ class AdminUserController extends Controller
 
         if ($planId === null || $planId === '' || ! in_array($planId, $planIds, true)) {
             return response()->json([
-                'message' => 'Subscribed users must have a valid subscribed_plan (gemini_starter, gemini_pro, or gemini_team).',
+                'message' => 'Subscribed users must have a valid subscribed_plan from your subscription plans.',
             ], 422);
         }
 

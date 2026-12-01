@@ -10,8 +10,14 @@ class Conversation extends Model
 {
     protected $fillable = [
         'user_id',
+        'project_id',
         'title',
     ];
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
 
     public function user(): BelongsTo
     {

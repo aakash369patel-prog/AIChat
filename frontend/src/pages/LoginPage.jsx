@@ -54,7 +54,7 @@ export default function LoginPage() {
         )}
 
         {from === '/' && !passwordReset && (
-          <p className="mb-4 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">
+          <p className="notice-accent mb-4 px-3 py-2 text-sm">
             Sign in is required to send messages and save your chats.
           </p>
         )}
@@ -79,7 +79,7 @@ export default function LoginPage() {
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
               <label className="text-sm text-[var(--chat-text-muted)]">Password</label>
-              <Link to="/forgot-password" className="text-xs text-violet-400 hover:text-violet-300">
+              <Link to="/forgot-password" className="link-accent text-xs">
                 Forgot password?
               </Link>
             </div>
@@ -94,7 +94,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-violet-600 py-2.5 font-medium text-white transition hover:bg-violet-500 disabled:opacity-60"
+            className="btn-accent w-full py-2.5"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
@@ -102,7 +102,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-[var(--chat-text-muted)]">
           No account?{' '}
-          <Link to="/register" className="text-violet-400 hover:text-violet-300">
+          <Link to="/register" className="link-accent">
             Register
           </Link>
         </p>

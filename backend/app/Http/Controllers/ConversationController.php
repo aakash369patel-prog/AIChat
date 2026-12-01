@@ -24,10 +24,20 @@ class ConversationController extends Controller
     {
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
+            'project_id' => ['sometimes', 'nullable', 'integer', 'exists:projects,id'],
         ]);
+
+        $projectId = $validated['project_id'] ?? null;
+        if ($projectId !== null) {
+            $ownsProject = $request->user()->projects()->whereKey($projectId)->exists();
+            if (! $ownsProject) {
+                abort(403, 'Unauthorized.');
+            }
+        }
 
         $conversation = $request->user()->conversations()->create([
             'title' => $validated['title'] ?? 'New Chat',
+            'project_id' => $projectId,
         ]);
 
         return response()->json(['conversation' => $conversation], 201);
@@ -47,8 +57,16 @@ class ConversationController extends Controller
         $this->authorizeConversation($request, $conversation);
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'project_id' => ['sometimes', 'nullable', 'integer', 'exists:projects,id'],
         ]);
+
+        if (array_key_exists('project_id', $validated) && $validated['project_id'] !== null) {
+            $ownsProject = $request->user()->projects()->whereKey($validated['project_id'])->exists();
+            if (! $ownsProject) {
+                abort(403, 'Unauthorized.');
+            }
+        }
 
         $conversation->update($validated);
 

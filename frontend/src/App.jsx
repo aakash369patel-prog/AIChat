@@ -3,6 +3,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import ChatDashboard from './pages/ChatDashboard'
+import ImagesPage from './pages/ImagesPage'
 import LoginPage from './pages/LoginPage'
 import AdminRoute from './components/AdminRoute'
 import AdminPanelPage from './pages/AdminPanelPage'
@@ -66,6 +67,7 @@ export default function App() {
             }
           />
           <Route path="/" element={<ChatDashboard />} />
+          <Route path="/images" element={<ImagesPage />} />
           <Route
             path="/plans"
             element={

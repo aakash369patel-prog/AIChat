@@ -15,7 +15,7 @@ class GeminiService
         private readonly AiConfigService $aiConfig,
     ) {}
 
-    public function generateReply(Collection $messages): string
+    public function generateReply(Collection $messages, ?string $systemContext = null): string
     {
         $apiKey = $this->aiConfig->geminiApiKey();
         $model = $this->aiConfig->geminiModel();
@@ -39,9 +39,16 @@ class GeminiService
         );
 
         try {
+            $payload = ['contents' => $contents];
+            if (is_string($systemContext) && trim($systemContext) !== '') {
+                $payload['systemInstruction'] = [
+                    'parts' => [['text' => trim($systemContext)]],
+                ];
+            }
+
             $response = Http::timeout(120)
                 ->withHeaders(['x-goog-api-key' => $apiKey])
-                ->post($url, ['contents' => $contents]);
+                ->post($url, $payload);
 
             $response->throw();
 
@@ -49,6 +56,51 @@ class GeminiService
 
             if (! is_string($text) || trim($text) === '') {
                 throw new RuntimeException('Gemini returned an empty response.');
+            }
+
+            return trim($text);
+        } catch (RequestException $e) {
+            $message = $e->response?->json('error.message') ?? $e->getMessage();
+            throw new RuntimeException('Gemini API error: '.$message, 0, $e);
+        }
+    }
+
+    public function expandImagePrompt(string $prompt): string
+    {
+        $apiKey = $this->aiConfig->geminiApiKey();
+        $model = $this->aiConfig->geminiModel();
+
+        if (empty($apiKey)) {
+            throw new RuntimeException('Gemini API key is not configured.');
+        }
+
+        $instruction = 'Expand the following image idea into a single detailed image-generation prompt. '
+            .'Return only the prompt text, no quotes or explanation. Keep it under 120 words.';
+
+        $url = sprintf(
+            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+            $model
+        );
+
+        try {
+            $response = Http::timeout(60)
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->post($url, [
+                    'contents' => [
+                        [
+                            'parts' => [
+                                ['text' => $instruction."\n\nIdea: ".trim($prompt)],
+                            ],
+                        ],
+                    ],
+                ]);
+
+            $response->throw();
+
+            $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+
+            if (! is_string($text) || trim($text) === '') {
+                return trim($prompt);
             }
 
             return trim($text);

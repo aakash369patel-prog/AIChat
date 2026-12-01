@@ -9,6 +9,7 @@ import { BrandLockup } from '../components/BrandLogo'
 
 const TABS = [
   { id: 'users', label: 'Users' },
+  { id: 'plans', label: 'Subscription plans' },
   { id: 'subscriptions', label: 'User subscriptions' },
   { id: 'activity', label: 'User activity' },
   { id: 'ai', label: 'AI credentials' },
@@ -31,7 +32,7 @@ export default function AdminPanelPage() {
             <div>
               <h1 className="text-xl font-semibold text-white">Admin panel</h1>
               <p className="text-sm text-slate-400">
-                Manage users, activity, subscriptions, and AI credentials
+                Manage users, plans, activity, subscriptions, and AI credentials
               </p>
             </div>
           </div>
@@ -65,6 +66,7 @@ export default function AdminPanelPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         {tab === 'users' && <UsersSection />}
+        {tab === 'plans' && <SubscriptionPlansSection />}
         {tab === 'subscriptions' && <UserSubscriptionsSection />}
         {tab === 'activity' && <UserActivitySection />}
         {tab === 'ai' && <AiSettingsSection />}
@@ -76,6 +78,7 @@ export default function AdminPanelPage() {
 
 function UsersSection() {
   const [users, setUsers] = useState([])
+  const [planOptions, setPlanOptions] = useState([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -107,6 +110,13 @@ function UsersSection() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    api
+      .get('/admin/plans')
+      .then((res) => setPlanOptions(res.data.plans ?? []))
+      .catch(() => setPlanOptions([]))
+  }, [])
 
   const handleSearch = (e) => {
     e.preventDefault()
@@ -325,12 +335,21 @@ function UsersSection() {
             value={form.password}
             onChange={(v) => setForm({ ...form, password: v })}
           />
-          <Field
-            label="Subscribed plan"
-            value={form.subscribed_plan}
-            onChange={(v) => setForm({ ...form, subscribed_plan: v })}
-            placeholder="gemini_starter, gemini_pro, …"
-          />
+          <div>
+            <label className="mb-1 block text-sm text-slate-300">Subscribed plan</label>
+            <select
+              value={form.subscribed_plan}
+              onChange={(e) => setForm({ ...form, subscribed_plan: e.target.value })}
+              className={inputClass}
+            >
+              <option value="">— None —</option>
+              {planOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.id}){p.is_active === false ? ' [inactive]' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
           <label className="flex items-center gap-2 text-sm text-slate-300">
             <input
               type="checkbox"
@@ -760,6 +779,310 @@ function formatAdminDate(iso) {
   }
 }
 
+function SubscriptionPlansSection() {
+  const [plans, setPlans] = useState([])
+  const [markupPercent, setMarkupPercent] = useState(20)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [form, setForm] = useState(emptyPlanForm())
+  const [editing, setEditing] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await api.get('/admin/plans')
+      setPlans(res.data.plans ?? [])
+      setMarkupPercent(res.data.markup_percent ?? 20)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load subscription plans.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const resetForm = () => {
+    setEditing(null)
+    setForm(emptyPlanForm())
+    setMessage('')
+    setError('')
+  }
+
+  const startEdit = (plan) => {
+    setEditing(plan.id)
+    setForm({
+      id: plan.id,
+      name: plan.name,
+      description: plan.description || '',
+      base_price_inr: String(plan.base_price_inr ?? ''),
+      billing_period: plan.billing_period || 'month',
+      prompts_included: plan.prompts_included || '',
+      chat_prompt_limit:
+        plan.chat_prompt_limit === null || plan.chat_prompt_limit === undefined
+          ? ''
+          : String(plan.chat_prompt_limit),
+      allows_image: Boolean(plan.allows_image),
+      is_active: plan.is_active !== false,
+      sort_order: String(plan.sort_order ?? 0),
+    })
+    setMessage('')
+    setError('')
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setMessage('')
+    const body = {
+      name: form.name.trim(),
+      description: form.description.trim() || null,
+      base_price_inr: parseInt(form.base_price_inr, 10) || 0,
+      billing_period: form.billing_period || 'month',
+      prompts_included: form.prompts_included.trim() || null,
+      chat_prompt_limit: form.chat_prompt_limit.trim() ? parseInt(form.chat_prompt_limit, 10) : null,
+      allows_image: form.allows_image,
+      is_active: form.is_active,
+      sort_order: parseInt(form.sort_order, 10) || 0,
+    }
+    try {
+      if (editing) {
+        await api.patch(`/admin/plans/${editing}`, body)
+        setMessage('Plan updated.')
+      } else {
+        await api.post('/admin/plans', { ...body, id: form.id.trim() })
+        setMessage('Plan created.')
+      }
+      resetForm()
+      await load()
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save plan.')
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleteBusy(true)
+    setError('')
+    try {
+      await api.delete(`/admin/plans/${deleteTarget.id}`)
+      setMessage('Plan deleted.')
+      setDeleteTarget(null)
+      if (editing === deleteTarget.id) {
+        resetForm()
+      }
+      await load()
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not delete plan.')
+      setDeleteTarget(null)
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <section className="min-w-0 rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
+        <h2 className="mb-1 text-lg font-medium text-white">Subscription plans</h2>
+        <p className="mb-4 text-sm text-slate-400">
+          Plans are stored in MySQL. Customer price = base price + {markupPercent}% markup (
+          <code className="text-slate-300">BILLING_MARKUP_PERCENT</code> in .env).
+        </p>
+        {message && (
+          <div className="notice-accent mb-4 px-3 py-2 text-sm">{message}</div>
+        )}
+        {error && (
+          <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+        {loading ? (
+          <p className="text-slate-500">Loading plans…</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-700 text-slate-400">
+                  <th className="py-2 pr-3 font-medium">Plan</th>
+                  <th className="py-2 pr-3 font-medium">Base / Price (INR)</th>
+                  <th className="py-2 pr-3 font-medium">Limits</th>
+                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plans.map((p) => (
+                  <tr key={p.id} className="border-b border-slate-800/80">
+                    <td className="py-3 pr-3">
+                      <div className="font-medium text-white">{p.name}</div>
+                      <div className="text-xs text-slate-500">{p.id}</div>
+                    </td>
+                    <td className="py-3 pr-3 text-slate-300">
+                      ₹{p.base_price_inr?.toLocaleString('en-IN')} → ₹{p.price_inr?.toLocaleString('en-IN')}
+                      <span className="text-slate-500"> / {p.billing_period}</span>
+                    </td>
+                    <td className="py-3 pr-3 text-slate-400">
+                      {p.chat_prompt_limit != null ? `${p.chat_prompt_limit} prompts/mo` : 'Unlimited chat'}
+                      {p.allows_image ? ' · Images' : ' · No images'}
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          p.is_active !== false
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-slate-600/30 text-slate-400'
+                        }`}
+                      >
+                        {p.is_active !== false ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="py-3">
+                      <div className="flex gap-0.5">
+                        <AdminIconButton
+                          label="Edit plan"
+                          onClick={() => startEdit(p)}
+                          className="text-[var(--chat-accent)] hover:bg-[color-mix(in_srgb,var(--chat-accent-strong)_10%,transparent)]"
+                        >
+                          <EditIcon className="h-4 w-4" />
+                        </AdminIconButton>
+                        <AdminIconButton
+                          label="Delete plan"
+                          onClick={() => setDeleteTarget(p)}
+                          className="text-red-400 hover:bg-red-500/10"
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </AdminIconButton>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {plans.length === 0 && <p className="mt-4 text-slate-500">No plans yet.</p>}
+          </div>
+        )}
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          title="Delete plan?"
+          message={
+            deleteTarget
+              ? `Remove plan “${deleteTarget.name}” (${deleteTarget.id})? Only unused plans can be deleted.`
+              : ''
+          }
+          confirmLabel="Delete"
+          danger
+          busy={deleteBusy}
+          onCancel={() => !deleteBusy && setDeleteTarget(null)}
+          onConfirm={confirmDelete}
+        />
+      </section>
+
+      <section className="h-fit rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
+        <h2 className="mb-4 text-lg font-medium text-white">{editing ? 'Edit plan' : 'New plan'}</h2>
+        <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1">
+            <label className="block text-sm text-slate-300">Plan ID (slug)</label>
+            <input
+              type="text"
+              value={form.id}
+              readOnly={Boolean(editing)}
+              onChange={(e) => setForm({ ...form, id: e.target.value })}
+              placeholder="gemini_starter"
+              className={inputClass}
+            />
+          </div>
+          {editing && (
+            <p className="text-xs text-slate-500">Plan ID cannot be changed after creation.</p>
+          )}
+          <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+          <div className="space-y-1">
+            <label className="block text-sm text-slate-300">Description</label>
+            <textarea
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              rows={3}
+              className={inputClass}
+            />
+          </div>
+          <Field
+            label="Base price (INR, before markup)"
+            type="number"
+            value={form.base_price_inr}
+            onChange={(v) => setForm({ ...form, base_price_inr: v })}
+          />
+          <div className="space-y-1">
+            <label className="block text-sm text-slate-300">Billing period</label>
+            <select
+              value={form.billing_period}
+              onChange={(e) => setForm({ ...form, billing_period: e.target.value })}
+              className={inputClass}
+            >
+              <option value="month">month</option>
+              <option value="year">year</option>
+            </select>
+          </div>
+          <Field
+            label="Prompts included (display text)"
+            value={form.prompts_included}
+            onChange={(v) => setForm({ ...form, prompts_included: v })}
+          />
+          <Field
+            label="Chat prompt limit (empty = unlimited)"
+            type="number"
+            value={form.chat_prompt_limit}
+            onChange={(v) => setForm({ ...form, chat_prompt_limit: v })}
+          />
+          <Field
+            label="Sort order"
+            type="number"
+            value={form.sort_order}
+            onChange={(v) => setForm({ ...form, sort_order: v })}
+          />
+          <label className="flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={form.allows_image}
+              onChange={(e) => setForm({ ...form, allows_image: e.target.checked })}
+            />
+            Allows AI image generation
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={form.is_active}
+              onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+            />
+            Active (shown on pricing page)
+          </label>
+          <div className="flex gap-2 pt-2">
+            <button
+              type="submit"
+              className="btn-accent flex-1 rounded-lg py-2 text-sm font-medium text-white"
+            >
+              {editing ? 'Save plan' : 'Create plan'}
+            </button>
+            {editing && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-300"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+    </div>
+  )
+}
+
 function AiSettingsSection() {
   const [settings, setSettings] = useState(null)
   const [geminiApiKey, setGeminiApiKey] = useState('')
@@ -768,8 +1091,12 @@ function AiSettingsSection() {
   const [openaiApiKey, setOpenaiApiKey] = useState('')
   const [openaiModel, setOpenaiModel] = useState('')
   const [openaiImageModel, setOpenaiImageModel] = useState('')
+  const [cloudflareAccountId, setCloudflareAccountId] = useState('')
+  const [cloudflareApiToken, setCloudflareApiToken] = useState('')
+  const [cloudflareImageModel, setCloudflareImageModel] = useState('')
   const [clearKey, setClearKey] = useState(false)
   const [clearOpenaiKey, setClearOpenaiKey] = useState(false)
+  const [clearCloudflareToken, setClearCloudflareToken] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -782,6 +1109,8 @@ function AiSettingsSection() {
     setGeminiImageModel(s.gemini_image_model || '')
     setOpenaiModel(s.openai_model || '')
     setOpenaiImageModel(s.openai_image_model || '')
+    setCloudflareAccountId(s.cloudflare_account_id || '')
+    setCloudflareImageModel(s.cloudflare_image_model || '')
   }, [])
 
   useEffect(() => {
@@ -801,6 +1130,9 @@ function AiSettingsSection() {
         openai_image_model: openaiImageModel,
         clear_gemini_api_key: clearKey,
         clear_openai_api_key: clearOpenaiKey,
+        clear_cloudflare_api_token: clearCloudflareToken,
+        cloudflare_account_id: cloudflareAccountId.trim(),
+        cloudflare_image_model: cloudflareImageModel,
       }
       if (geminiApiKey.trim()) {
         body.gemini_api_key = geminiApiKey.trim()
@@ -808,12 +1140,17 @@ function AiSettingsSection() {
       if (openaiApiKey.trim()) {
         body.openai_api_key = openaiApiKey.trim()
       }
+      if (cloudflareApiToken.trim()) {
+        body.cloudflare_api_token = cloudflareApiToken.trim()
+      }
       const res = await api.put('/admin/settings/ai', body)
       setSettings(res.data.settings)
       setGeminiApiKey('')
       setOpenaiApiKey('')
+      setCloudflareApiToken('')
       setClearKey(false)
       setClearOpenaiKey(false)
+      setClearCloudflareToken(false)
       setMessage('AI credentials saved. Chat will use these settings immediately.')
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to save settings.')
@@ -826,9 +1163,9 @@ function AiSettingsSection() {
     <section className="max-w-xl rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
       <h2 className="mb-1 text-lg font-medium text-white">AI credentials</h2>
       <p className="mb-6 text-sm text-slate-400">
-        Gemini is used first. If the key is missing, quota is exhausted, or the request fails with auth or rate
-        limits, chat automatically falls back to OpenAI when a backup key is set. Database values override{' '}
-        <code className="text-slate-300">.env</code>. Leave API keys blank to keep the current keys.
+        Chat uses Gemini first, then OpenAI on failure. Images use Cloudflare Workers AI when account ID and API
+        token are set, then Gemini, then OpenAI. Database values override <code className="text-slate-300">.env</code>.
+        Leave secret fields blank to keep the current values.
       </p>
 
       {settings && (
@@ -867,6 +1204,52 @@ function AiSettingsSection() {
         </label>
         <Field label="Gemini chat model" value={geminiModel} onChange={setGeminiModel} />
         <Field label="Gemini image model" value={geminiImageModel} onChange={setGeminiImageModel} />
+
+        <div className="border-t border-slate-700 pt-4">
+          <h3 className="text-accent mb-3 text-sm font-medium">Cloudflare Workers AI (images)</h3>
+          {settings && (
+            <p className="mb-3 text-sm text-slate-300">
+              Image generation:{' '}
+              {settings.cloudflare_image_enabled
+                ? `enabled (${settings.cloudflare_credentials_source})`
+                : 'not configured — set account ID and token'}
+              {settings.cloudflare_api_token_configured
+                ? ` · token ${settings.cloudflare_api_token_masked}`
+                : ''}
+            </p>
+          )}
+          <Field
+            label="Cloudflare account ID"
+            value={cloudflareAccountId}
+            onChange={setCloudflareAccountId}
+            placeholder="32-character account ID"
+          />
+          <div className="mb-3">
+            <label className="mb-1 block text-sm text-slate-300">Workers AI API token</label>
+            <input
+              type="password"
+              value={cloudflareApiToken}
+              onChange={(e) => setCloudflareApiToken(e.target.value)}
+              placeholder="cfut_… from Workers AI → Use REST API"
+              className={inputClass}
+              autoComplete="off"
+            />
+          </div>
+          <label className="mb-3 flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={clearCloudflareToken}
+              onChange={(e) => setClearCloudflareToken(e.target.checked)}
+            />
+            Remove database token (fall back to .env)
+          </label>
+          <Field
+            label="Image model"
+            value={cloudflareImageModel}
+            onChange={setCloudflareImageModel}
+            placeholder="@cf/black-forest-labs/flux-1-schnell"
+          />
+        </div>
 
         <div className="border-t border-slate-700 pt-4">
           <h3 className="text-accent mb-3 text-sm font-medium">OpenAI backup</h3>
@@ -1015,6 +1398,21 @@ function emptyUserForm() {
     is_active: true,
     is_subscribed: false,
     subscribed_plan: '',
+  }
+}
+
+function emptyPlanForm() {
+  return {
+    id: '',
+    name: '',
+    description: '',
+    base_price_inr: '',
+    billing_period: 'month',
+    prompts_included: '',
+    chat_prompt_limit: '',
+    allows_image: false,
+    is_active: true,
+    sort_order: '0',
   }
 }
 

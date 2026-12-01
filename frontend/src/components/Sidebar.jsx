@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ThemeToggle from './ThemeToggle'
 import { BrandLockup } from './BrandLogo'
@@ -8,21 +8,56 @@ import {
 } from '../utils/billingCta'
 
 export default function Sidebar({
+  projects = [],
   conversations,
   activeId,
+  activeProjectId,
   onSelect,
+  onSelectProject,
   onNewChat,
+  onNewChatInProject,
+  onNewProject,
+  onDeleteProject,
   onRename,
   onDelete,
+  onMoveConversation,
   user,
   usage,
   onLogout,
   isGuest,
   open,
   onClose,
+  activeNav = 'chat',
 }) {
   const [editingId, setEditingId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
+  const [expandedProjects, setExpandedProjects] = useState(() => new Set())
+
+  const ungroupedConversations = conversations.filter((c) => !c.project_id)
+
+  const chatsInProject = (projectId) =>
+    conversations.filter((c) => c.project_id === projectId)
+
+  useEffect(() => {
+    if (activeProjectId == null) return
+    setExpandedProjects((prev) => {
+      const next = new Set(prev)
+      next.add(activeProjectId)
+      return next
+    })
+  }, [activeProjectId])
+
+  const toggleProjectExpanded = (projectId) => {
+    setExpandedProjects((prev) => {
+      const next = new Set(prev)
+      if (next.has(projectId)) {
+        next.delete(projectId)
+      } else {
+        next.add(projectId)
+      }
+      return next
+    })
+  }
 
   const startRename = (conversation) => {
     setEditingId(conversation.id)
@@ -44,6 +79,11 @@ export default function Sidebar({
 
   const handleNewChat = () => {
     onNewChat()
+    onClose?.()
+  }
+
+  const handleSelectProject = (projectId) => {
+    onSelectProject?.(projectId)
     onClose?.()
   }
 
@@ -76,7 +116,12 @@ export default function Sidebar({
           </button>
         </div>
 
-        <div className="p-3">
+        <nav className="space-y-1 px-3 pt-2" aria-label="Main">
+          <NavItem to="/" active={activeNav === 'chat'} icon={ChatBubbleIcon} label="Chat" onNavigate={onClose} />
+          <NavItem to="/images" active={activeNav === 'images'} icon={ImageNavIcon} label="Images" onNavigate={onClose} />
+        </nav>
+
+        <div className="space-y-2 p-3">
           <button
             type="button"
             onClick={handleNewChat}
@@ -85,46 +130,92 @@ export default function Sidebar({
             <PlusIcon className="h-4 w-4 text-[var(--chat-accent)]" />
             New chat
           </button>
+          <button
+            type="button"
+            onClick={() => onNewProject?.()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--chat-text)] transition hover:border-[color-mix(in_srgb,var(--chat-accent-strong)_50%,transparent)] hover:bg-[var(--chat-accent-surface)]"
+          >
+            <FolderIcon className="h-4 w-4 text-[var(--chat-accent)]" />
+            New project
+          </button>
         </div>
 
-        <SectionLabel label="Chats" />
+        {!isGuest && projects.length > 0 && <SectionLabel label="Projects" />}
 
         <div className="chat-scroll flex-1 overflow-y-auto px-2 pb-2">
+          {!isGuest && projects.length > 0 && (
+            <ul className="mb-3 space-y-0.5">
+              {projects.map((project) => {
+                const expanded = expandedProjects.has(project.id)
+                const projectChats = chatsInProject(project.id)
+                const projectActive = activeProjectId === project.id && activeId == null
+
+                return (
+                  <li key={project.id}>
+                    <ProjectRow
+                      project={project}
+                      active={projectActive || (activeProjectId === project.id && activeId != null)}
+                      expanded={expanded}
+                      onToggle={() => toggleProjectExpanded(project.id)}
+                      onOpen={() => handleSelectProject(project.id)}
+                      onNewChat={() => {
+                        onNewChatInProject?.(project.id)
+                        onClose?.()
+                      }}
+                      onDelete={() => onDeleteProject?.(project.id)}
+                    />
+                    {expanded && projectChats.length > 0 && (
+                      <ul className="mb-1 ml-2 space-y-0.5 border-l border-[var(--chat-border-subtle)] pl-2">
+                        {projectChats.map((conversation) => (
+                          <ConversationListItem
+                            key={conversation.id}
+                            conversation={conversation}
+                            activeId={activeId}
+                            editingId={editingId}
+                            editTitle={editTitle}
+                            setEditTitle={setEditTitle}
+                            setEditingId={setEditingId}
+                            projects={projects}
+                            nested
+                            onSelect={() => handleSelect(conversation.id)}
+                            onRename={() => startRename(conversation)}
+                            onDelete={() => onDelete(conversation.id)}
+                            submitRename={submitRename}
+                            onMoveConversation={onMoveConversation}
+                          />
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <SectionLabel label="Chats" />
+
           {conversations.length === 0 && (
             <p className="px-3 py-6 text-center text-xs leading-relaxed text-[var(--chat-text-muted)]">
               {isGuest ? 'Sign in to save and sync your conversations' : 'Start a new chat to begin'}
             </p>
           )}
           <ul className="space-y-0.5">
-            {conversations.map((conversation) => (
-              <li key={conversation.id}>
-                {editingId === conversation.id ? (
-                  <div className="rounded-xl bg-[var(--chat-surface-elevated)] p-2">
-                    <input
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') submitRename(conversation.id)
-                        if (e.key === 'Escape') setEditingId(null)
-                      }}
-                      className="mb-2 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-bg)] px-2 py-1.5 text-sm text-white outline-none focus:border-[var(--chat-accent-strong)]"
-                      autoFocus
-                    />
-                    <RemoteSaveCancel
-                      onSave={() => submitRename(conversation.id)}
-                      onCancel={() => setEditingId(null)}
-                    />
-                  </div>
-                ) : (
-                  <ConversationRow
-                    active={conversation.id === activeId}
-                    conversation={conversation}
-                    onSelect={() => handleSelect(conversation.id)}
-                    onRename={() => startRename(conversation)}
-                    onDelete={() => onDelete(conversation.id)}
-                  />
-                )}
-              </li>
+            {ungroupedConversations.map((conversation) => (
+              <ConversationListItem
+                key={conversation.id}
+                conversation={conversation}
+                activeId={activeId}
+                editingId={editingId}
+                editTitle={editTitle}
+                setEditTitle={setEditTitle}
+                setEditingId={setEditingId}
+                projects={projects}
+                onSelect={() => handleSelect(conversation.id)}
+                onRename={() => startRename(conversation)}
+                onDelete={() => onDelete(conversation.id)}
+                submitRename={submitRename}
+                onMoveConversation={onMoveConversation}
+              />
             ))}
           </ul>
         </div>
@@ -212,6 +303,110 @@ export default function Sidebar({
   )
 }
 
+function ConversationListItem({
+  conversation,
+  activeId,
+  editingId,
+  editTitle,
+  setEditTitle,
+  setEditingId,
+  projects,
+  nested = false,
+  onSelect,
+  onRename,
+  onDelete,
+  submitRename,
+  onMoveConversation,
+}) {
+  if (editingId === conversation.id) {
+    return (
+      <li>
+        <div className="rounded-xl bg-[var(--chat-surface-elevated)] p-2">
+          <input
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submitRename(conversation.id)
+              if (e.key === 'Escape') setEditingId(null)
+            }}
+            className="mb-2 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-bg)] px-2 py-1.5 text-sm text-white outline-none focus:border-[var(--chat-accent-strong)]"
+            autoFocus
+          />
+          <RemoteSaveCancel
+            onSave={() => submitRename(conversation.id)}
+            onCancel={() => setEditingId(null)}
+          />
+        </div>
+      </li>
+    )
+  }
+
+  return (
+    <li>
+      <ConversationRow
+        active={conversation.id === activeId}
+        conversation={conversation}
+        nested={nested}
+        projects={projects}
+        onSelect={onSelect}
+        onRename={onRename}
+        onDelete={onDelete}
+        onMoveToProject={
+          onMoveConversation
+            ? (projectId) => onMoveConversation(conversation.id, projectId)
+            : undefined
+        }
+      />
+    </li>
+  )
+}
+
+function ProjectRow({ project, active, expanded, onToggle, onOpen, onNewChat, onDelete }) {
+  return (
+    <div
+      className={`group flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors ${
+        active
+          ? 'bg-[var(--chat-surface-elevated)] text-[var(--chat-text)]'
+          : 'text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)]/70 hover:text-[var(--chat-text)]'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        className="rounded-lg p-1.5 text-[var(--chat-text-muted)] hover:text-[var(--chat-text)]"
+        aria-expanded={expanded}
+        aria-label={expanded ? 'Collapse project' : 'Expand project'}
+      >
+        <ChevronIcon className={`h-3.5 w-3.5 transition ${expanded ? 'rotate-90' : ''}`} />
+      </button>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm"
+      >
+        <FolderIcon className="h-4 w-4 shrink-0 text-[var(--chat-accent)] opacity-80" />
+        <span className="truncate font-medium">{project.name}</span>
+      </button>
+      <div className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+        <IconButton label="New chat in project" onClick={onNewChat}>
+          <PlusIcon className="h-3.5 w-3.5" />
+        </IconButton>
+        <IconButton label="Delete project" onClick={onDelete} danger>
+          <TrashIcon className="h-3.5 w-3.5" />
+        </IconButton>
+      </div>
+    </div>
+  )
+}
+
+function ChevronIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+  )
+}
+
 function SectionLabel({ label }) {
   return (
     <div className="flex items-center gap-2 px-4 pb-1 pt-0">
@@ -222,10 +417,51 @@ function SectionLabel({ label }) {
   )
 }
 
+function NavItem({ to, active, icon: Icon, label, onNavigate }) {
+  return (
+    <Link
+      to={to}
+      onClick={() => onNavigate?.()}
+      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+        active
+          ? 'bg-[var(--chat-surface-elevated)] text-[var(--chat-text)]'
+          : 'text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-elevated)]/70 hover:text-[var(--chat-text)]'
+      }`}
+    >
+      <Icon className="h-4 w-4 shrink-0 opacity-80" />
+      {label}
+    </Link>
+  )
+}
+
+function ImageNavIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"
+      />
+    </svg>
+  )
+}
+
 function PlusIcon({ className }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+function FolderIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 12.75V6A2.25 2.25 0 014.5 3.75h4.586a1 1 0 01.707.293l1.414 1.414a1 1 0 00.707.293H19.5A2.25 2.25 0 0121.75 9v9.75A2.25 2.25 0 0119.5 21h-15a2.25 2.25 0 01-2.25-2.25z"
+      />
     </svg>
   )
 }
@@ -259,7 +495,16 @@ function RemoteSaveCancel({ onSave, onCancel }) {
   )
 }
 
-function ConversationRow({ active, conversation, onSelect, onRename, onDelete }) {
+function ConversationRow({
+  active,
+  conversation,
+  nested = false,
+  projects = [],
+  onSelect,
+  onRename,
+  onDelete,
+  onMoveToProject,
+}) {
   return (
     <div
       className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 transition-colors ${
@@ -273,10 +518,16 @@ function ConversationRow({ active, conversation, onSelect, onRename, onDelete })
         onClick={onSelect}
         className="flex min-w-0 flex-1 items-start gap-2 py-1 text-left text-sm"
       >
-        <ChatBubbleIcon className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />
+        <ChatBubbleIcon className={`${nested ? '' : 'mt-0.5'} h-4 w-4 shrink-0 opacity-60`} />
         <span className="line-clamp-2 leading-snug">{conversation.title}</span>
       </button>
-      <ConversationActions onRename={onRename} onDelete={onDelete} />
+      <ConversationActions
+        projects={projects}
+        currentProjectId={conversation.project_id}
+        onRename={onRename}
+        onDelete={onDelete}
+        onMoveToProject={onMoveToProject}
+      />
     </div>
   )
 }
@@ -293,9 +544,35 @@ function ChatBubbleIcon({ className }) {
   )
 }
 
-function ConversationActions({ onRename, onDelete }) {
+function ConversationActions({
+  onRename,
+  onDelete,
+  onMoveToProject,
+  projects = [],
+  currentProjectId,
+}) {
   return (
-    <div className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+    <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+      {onMoveToProject && projects.length > 0 && (
+        <select
+          title="Move to project"
+          className="max-w-[4.5rem] rounded-lg border-0 bg-[var(--chat-bg)] py-1 pl-1 pr-0 text-[10px] text-[var(--chat-text-muted)] outline-none"
+          value={currentProjectId ?? ''}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            e.stopPropagation()
+            const raw = e.target.value
+            onMoveToProject(raw === '' ? null : Number(raw))
+          }}
+        >
+          <option value="">Chats</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
       <IconButton label="Rename" onClick={onRename}>
         <EditIcon className="h-3.5 w-3.5" />
       </IconButton>

@@ -27,6 +27,10 @@ class AdminAiSettingsController extends Controller
             'clear_openai_api_key' => ['sometimes', 'boolean'],
             'openai_model' => ['sometimes', 'nullable', 'string', 'max:120'],
             'openai_image_model' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'cloudflare_account_id' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'cloudflare_api_token' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'clear_cloudflare_api_token' => ['sometimes', 'boolean'],
+            'cloudflare_image_model' => ['sometimes', 'nullable', 'string', 'max:200'],
         ]);
 
         $aiConfig->persistAdminSettings($validated);

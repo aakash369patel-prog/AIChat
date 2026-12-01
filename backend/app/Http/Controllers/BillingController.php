@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\BillingService;
+use App\Services\SubscriptionPlanService;
 use App\Services\UserSubscriptionSummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,24 +12,20 @@ class BillingController extends Controller
 {
     public function __construct(
         private BillingService $billingService,
+        private SubscriptionPlanService $subscriptionPlans,
         private UserSubscriptionSummaryService $subscriptionSummary,
     ) {}
+
     public function plans(): JsonResponse
     {
-        $markup = config('billing.markup_percent', 20);
+        $markup = (int) config('billing.markup_percent', 20);
         $currency = config('billing.currency', 'INR');
 
-        $plans = collect(config('billing.plans', []))->map(function (array $plan) use ($markup) {
-            $base = (float) $plan['base_price_inr'];
-            $markupAmount = round($base * ($markup / 100));
-            $total = round($base + $markupAmount);
+        $plans = $this->subscriptionPlans->activeOrdered()->map(function ($plan) use ($markup) {
+            $public = $plan->toPlanArray();
+            unset($public['is_active'], $public['sort_order']);
 
-            return [
-                ...$plan,
-                'markup_percent' => $markup,
-                'markup_amount_inr' => (int) $markupAmount,
-                'price_inr' => (int) $total,
-            ];
+            return $this->subscriptionPlans->withPricing($public, $markup);
         })->values();
 
         return response()->json([
@@ -44,9 +41,7 @@ class BillingController extends Controller
             'plan_id' => ['required', 'string'],
         ]);
 
-        $planIds = collect(config('billing.plans', []))->pluck('id')->all();
-
-        if (! in_array($validated['plan_id'], $planIds, true)) {
+        if (! in_array($validated['plan_id'], $this->subscriptionPlans->activeIds(), true)) {
             return response()->json(['message' => 'Invalid plan selected.'], 422);
         }
 

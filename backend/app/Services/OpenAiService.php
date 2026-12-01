@@ -16,7 +16,7 @@ class OpenAiService
         private readonly AiConfigService $aiConfig,
     ) {}
 
-    public function generateReply(Collection $messages): string
+    public function generateReply(Collection $messages, ?string $systemContext = null): string
     {
         $apiKey = $this->aiConfig->openAiApiKey();
         $model = $this->aiConfig->openAiModel();
@@ -33,6 +33,13 @@ class OpenAiService
                 'content' => $this->contentForMessage($message),
             ];
         })->values()->all();
+
+        if (is_string($systemContext) && trim($systemContext) !== '') {
+            array_unshift($openAiMessages, [
+                'role' => 'system',
+                'content' => trim($systemContext),
+            ]);
+        }
 
         try {
             $response = Http::timeout(120)

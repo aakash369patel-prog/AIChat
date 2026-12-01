@@ -49,6 +49,11 @@ class User extends Authenticatable
         return $this->hasMany(Conversation::class);
     }
 
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
     public function subscriptionInvoices(): HasMany
     {
         return $this->hasMany(SubscriptionInvoice::class);

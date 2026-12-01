@@ -11,6 +11,7 @@ class AppSetting extends Model
     /** @var list<string> */
     public const SECRET_KEYS = [
         'gemini_api_key',
+        'cloudflare_api_token',
     ];
 
     protected $fillable = [

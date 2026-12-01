@@ -12,14 +12,15 @@ class AiChatService
     public function __construct(
         private readonly GeminiService $gemini,
         private readonly OpenAiService $openAi,
+        private readonly CloudflareWorkersAiService $cloudflare,
         private readonly AiConfigService $aiConfig,
     ) {}
 
-    public function generateReply(Collection $messages): string
+    public function generateReply(Collection $messages, ?string $systemContext = null): string
     {
         return $this->withGeminiFallback(
-            fn () => $this->gemini->generateReply($messages),
-            fn () => $this->openAi->generateReply($messages),
+            fn () => $this->gemini->generateReply($messages, $systemContext),
+            fn () => $this->openAi->generateReply($messages, $systemContext),
             'chat',
         );
     }
@@ -32,11 +33,65 @@ class AiChatService
         ?string $referenceMime = null,
         ?string $referenceBase64 = null,
     ): array {
-        return $this->withGeminiFallback(
-            fn () => $this->gemini->generateImage($prompt, $referenceMime, $referenceBase64),
-            fn () => $this->openAi->generateImage($prompt, $referenceMime, $referenceBase64),
-            'image',
-        );
+        return $this->withImageProviderChain($prompt, $referenceMime, $referenceBase64);
+    }
+
+    /**
+     * @return array{mime: string, data: string}
+     */
+    private function withImageProviderChain(
+        string $prompt,
+        ?string $referenceMime,
+        ?string $referenceBase64,
+    ): array {
+        /** @var list<array{label: string, callable(): array{mime: string, data: string}}> */
+        $providers = [];
+
+        if ($this->aiConfig->cloudflareImageConfigured()) {
+            $providers[] = [
+                'label' => 'cloudflare',
+                'run' => fn () => $this->cloudflare->generateImage($prompt, $referenceMime, $referenceBase64),
+            ];
+        }
+
+        $providers[] = [
+            'label' => 'gemini',
+            'run' => fn () => $this->gemini->generateImage($prompt, $referenceMime, $referenceBase64),
+        ];
+
+        $last = null;
+
+        foreach ($providers as $index => $provider) {
+            try {
+                return $provider['run']();
+            } catch (Throwable $e) {
+                $last = $e;
+
+                $hasMore = $index < count($providers) - 1
+                    || $this->aiConfig->openAiApiKey() !== null;
+
+                if (! $hasMore || ! $this->shouldFallbackImageProvider($e)) {
+                    throw $e;
+                }
+
+                Log::warning('Image provider unavailable; trying next provider.', [
+                    'provider' => $provider['label'],
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if (! $this->aiConfig->openAiApiKey()) {
+            throw $last ?? new \RuntimeException('No image provider is configured.');
+        }
+
+        try {
+            return $this->openAi->generateImage($prompt, $referenceMime, $referenceBase64);
+        } catch (Throwable $e) {
+            Log::warning('OpenAI image fallback failed.', ['error' => $e->getMessage()]);
+
+            throw $last ?? $e;
+        }
     }
 
     /**
@@ -68,6 +123,11 @@ class AiChatService
         }
     }
 
+    private function shouldFallbackImageProvider(Throwable $e): bool
+    {
+        return $this->shouldFallbackToOpenAi($e);
+    }
+
     public function shouldFallbackToOpenAi(Throwable $e): bool
     {
         $previous = $e->getPrevious();
@@ -93,6 +153,8 @@ class AiChatService
             'rate limit',
             'too many requests',
             'not configured',
+            'not return image',
+            'cloudflare workers ai error',
         ];
 
         foreach ($patterns as $pattern) {

@@ -17,23 +17,25 @@ class UserSubscriptionSummaryService
      */
     public function forUser(User $user, ?int $recentInvoiceLimit = 5): array
     {
-        $user->loadMissing([
-            'subscriptionInvoices' => function ($q) use ($recentInvoiceLimit) {
-                $q->orderByDesc('paid_at');
-                if ($recentInvoiceLimit !== null) {
-                    $q->limit($recentInvoiceLimit);
-                }
-            },
-        ]);
+        $invoicesCount = $user->subscription_invoices_count
+            ?? SubscriptionInvoice::query()->where('user_id', $user->id)->count();
 
-        $user->loadCount('subscriptionInvoices');
+        $recentInvoicesQuery = SubscriptionInvoice::query()
+            ->where('user_id', $user->id)
+            ->orderByDesc('paid_at');
+
+        if ($recentInvoiceLimit !== null) {
+            $recentInvoicesQuery->limit($recentInvoiceLimit);
+        }
+
+        $recentInvoices = $recentInvoicesQuery->get();
 
         $plan = $user->subscribed_plan
             ? $this->billingService->planById($user->subscribed_plan)
             : null;
 
         $periodEnd = $this->usageService->subscriptionPeriodEnd($user);
-        $latestInvoice = $user->subscriptionInvoices->first();
+        $latestInvoice = $recentInvoices->first();
 
         if ($latestInvoice === null && $user->is_subscribed && $user->subscribed_plan && $user->subscribed_at) {
             $latestInvoice = $this->syntheticInvoice($user);
@@ -49,8 +51,8 @@ class UserSubscriptionSummaryService
             'latest_invoice' => $latestInvoice
                 ? $this->invoicePayload($latestInvoice, $user, $plan)
                 : null,
-            'invoices_count' => (int) ($user->subscription_invoices_count ?? 0),
-            'recent_invoices' => $user->subscriptionInvoices
+            'invoices_count' => (int) $invoicesCount,
+            'recent_invoices' => $recentInvoices
                 ->map(fn ($inv) => $this->invoicePayload(
                     $inv,
                     $user,
