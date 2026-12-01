@@ -7,6 +7,7 @@ import {
   shouldShowSubscribePlanButton,
   shouldShowUpgradeButton,
 } from '../utils/billingCta'
+import { resolveMessageMode } from '../utils/imageCreationIntent'
 
 const SUGGESTIONS = [
   'Explain quantum computing in simple terms',
@@ -95,7 +96,9 @@ export default function ChatPanel({
     if (!guestMode) {
       setInput('')
     }
-    onSend(text, mode, attachment)
+    const allowsImage = usage?.allows_image === true
+    const sendMode = resolveMessageMode(text, mode, allowsImage)
+    onSend(text, sendMode, attachment)
     clearAttachment()
   }
 
@@ -229,7 +232,6 @@ export default function ChatPanel({
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept={isImageMode ? 'image/*' : 'image/*,application/pdf'}
               onChange={handleFileChange}
             />
             <button

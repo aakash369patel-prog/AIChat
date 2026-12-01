@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\AiChatService;
 use App\Services\GeminiService;
 use App\Services\UsageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -62,6 +64,7 @@ class ImageGalleryController extends Controller
 
     public function generate(
         Request $request,
+        AiChatService $aiChat,
         GeminiService $gemini,
         UsageService $usage,
     ): JsonResponse {
@@ -69,12 +72,6 @@ class ImageGalleryController extends Controller
             'prompt' => ['required', 'string', 'max:4000'],
             'think' => ['sometimes'],
             'aspect_ratio' => ['sometimes', 'string', 'in:auto,1:1,16:9,9:16,4:3,3:4'],
-            'attachment' => [
-                'nullable',
-                'file',
-                'max:10240',
-                'mimes:jpeg,jpg,png,gif,webp',
-            ],
         ]);
 
         if (! $usage->canUseImage($request->user())) {
@@ -135,7 +132,7 @@ class ImageGalleryController extends Controller
                 $attachmentUrl,
                 $attachmentMime,
                 $attachmentBase64,
-                $gemini,
+                $aiChat,
             ) {
                 $conversation = $this->galleryConversation($request->user()->id);
 
@@ -148,7 +145,7 @@ class ImageGalleryController extends Controller
                     'attachment_mime' => $attachmentMime,
                 ]);
 
-                $image = $gemini->generateImage(
+                $image = $aiChat->generateImage(
                     $generationPrompt,
                     $attachmentBase64 ? $attachmentMime : null,
                     $attachmentBase64,
@@ -182,7 +179,9 @@ class ImageGalleryController extends Controller
                 Storage::disk('public')->delete($attachmentPath);
             }
 
-            $payload = ['message' => 'Failed to generate an image with Gemini.'];
+            Log::warning('Image gallery generation failed.', ['error' => $e->getMessage()]);
+
+            $payload = ['message' => 'Failed to generate an image.'];
 
             if (config('app.debug')) {
                 $payload['error'] = $e->getMessage();

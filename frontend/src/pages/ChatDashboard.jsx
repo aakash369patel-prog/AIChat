@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import { apiErrorMessage } from '../api/errors'
 import ChatPanel from '../components/ChatPanel'
 import CreditLimitModal from '../components/CreditLimitModal'
 import NewProjectModal from '../components/NewProjectModal'
@@ -381,7 +382,7 @@ export default function ChatDashboard() {
         openCreditLimit()
         setError('')
       } else {
-        setError(err.response?.data?.message || 'Failed to send message.')
+        setError(apiErrorMessage(err, 'Failed to send message.'))
       }
     } finally {
       setSending(false)

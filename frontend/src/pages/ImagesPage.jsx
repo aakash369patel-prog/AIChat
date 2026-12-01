@@ -448,7 +448,6 @@ export default function ImagesPage() {
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
@@ -495,7 +494,8 @@ export default function ImagesPage() {
               </button>
             </div>
             <p className="mt-2 px-1 text-[10px] text-[var(--chat-text-muted)]">
-              Images are created with Gemini{think ? ' (Think mode refines your prompt first)' : ''}.
+              Images use Cloudflare Workers AI when configured
+              {think ? '; Think mode refines your prompt with Gemini first' : ''}.
             </p>
           </div>
         </div>
@@ -691,7 +691,6 @@ function TrendingTemplateModal({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
             className="hidden"
             onChange={(e) => {
               onFile(e.target.files?.[0])

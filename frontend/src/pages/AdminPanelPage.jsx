@@ -1091,8 +1091,12 @@ function AiSettingsSection() {
   const [openaiApiKey, setOpenaiApiKey] = useState('')
   const [openaiModel, setOpenaiModel] = useState('')
   const [openaiImageModel, setOpenaiImageModel] = useState('')
+  const [cloudflareAccountId, setCloudflareAccountId] = useState('')
+  const [cloudflareApiToken, setCloudflareApiToken] = useState('')
+  const [cloudflareImageModel, setCloudflareImageModel] = useState('')
   const [clearKey, setClearKey] = useState(false)
   const [clearOpenaiKey, setClearOpenaiKey] = useState(false)
+  const [clearCloudflareToken, setClearCloudflareToken] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1105,6 +1109,8 @@ function AiSettingsSection() {
     setGeminiImageModel(s.gemini_image_model || '')
     setOpenaiModel(s.openai_model || '')
     setOpenaiImageModel(s.openai_image_model || '')
+    setCloudflareAccountId(s.cloudflare_account_id || '')
+    setCloudflareImageModel(s.cloudflare_image_model || '')
   }, [])
 
   useEffect(() => {
@@ -1124,6 +1130,9 @@ function AiSettingsSection() {
         openai_image_model: openaiImageModel,
         clear_gemini_api_key: clearKey,
         clear_openai_api_key: clearOpenaiKey,
+        clear_cloudflare_api_token: clearCloudflareToken,
+        cloudflare_account_id: cloudflareAccountId.trim(),
+        cloudflare_image_model: cloudflareImageModel,
       }
       if (geminiApiKey.trim()) {
         body.gemini_api_key = geminiApiKey.trim()
@@ -1131,12 +1140,17 @@ function AiSettingsSection() {
       if (openaiApiKey.trim()) {
         body.openai_api_key = openaiApiKey.trim()
       }
+      if (cloudflareApiToken.trim()) {
+        body.cloudflare_api_token = cloudflareApiToken.trim()
+      }
       const res = await api.put('/admin/settings/ai', body)
       setSettings(res.data.settings)
       setGeminiApiKey('')
       setOpenaiApiKey('')
+      setCloudflareApiToken('')
       setClearKey(false)
       setClearOpenaiKey(false)
+      setClearCloudflareToken(false)
       setMessage('AI credentials saved. Chat will use these settings immediately.')
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to save settings.')
@@ -1149,9 +1163,9 @@ function AiSettingsSection() {
     <section className="max-w-xl rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface)] p-6">
       <h2 className="mb-1 text-lg font-medium text-white">AI credentials</h2>
       <p className="mb-6 text-sm text-slate-400">
-        Gemini is used first. If the key is missing, quota is exhausted, or the request fails with auth or rate
-        limits, chat automatically falls back to OpenAI when a backup key is set. Database values override{' '}
-        <code className="text-slate-300">.env</code>. Leave API keys blank to keep the current keys.
+        Chat uses Gemini first, then OpenAI on failure. Images use Cloudflare Workers AI when account ID and API
+        token are set, then Gemini, then OpenAI. Database values override <code className="text-slate-300">.env</code>.
+        Leave secret fields blank to keep the current values.
       </p>
 
       {settings && (
@@ -1190,6 +1204,52 @@ function AiSettingsSection() {
         </label>
         <Field label="Gemini chat model" value={geminiModel} onChange={setGeminiModel} />
         <Field label="Gemini image model" value={geminiImageModel} onChange={setGeminiImageModel} />
+
+        <div className="border-t border-slate-700 pt-4">
+          <h3 className="text-accent mb-3 text-sm font-medium">Cloudflare Workers AI (images)</h3>
+          {settings && (
+            <p className="mb-3 text-sm text-slate-300">
+              Image generation:{' '}
+              {settings.cloudflare_image_enabled
+                ? `enabled (${settings.cloudflare_credentials_source})`
+                : 'not configured — set account ID and token'}
+              {settings.cloudflare_api_token_configured
+                ? ` · token ${settings.cloudflare_api_token_masked}`
+                : ''}
+            </p>
+          )}
+          <Field
+            label="Cloudflare account ID"
+            value={cloudflareAccountId}
+            onChange={setCloudflareAccountId}
+            placeholder="32-character account ID"
+          />
+          <div className="mb-3">
+            <label className="mb-1 block text-sm text-slate-300">Workers AI API token</label>
+            <input
+              type="password"
+              value={cloudflareApiToken}
+              onChange={(e) => setCloudflareApiToken(e.target.value)}
+              placeholder="cfut_… from Workers AI → Use REST API"
+              className={inputClass}
+              autoComplete="off"
+            />
+          </div>
+          <label className="mb-3 flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={clearCloudflareToken}
+              onChange={(e) => setClearCloudflareToken(e.target.checked)}
+            />
+            Remove database token (fall back to .env)
+          </label>
+          <Field
+            label="Image model"
+            value={cloudflareImageModel}
+            onChange={setCloudflareImageModel}
+            placeholder="@cf/black-forest-labs/flux-1-schnell"
+          />
+        </div>
 
         <div className="border-t border-slate-700 pt-4">
           <h3 className="text-accent mb-3 text-sm font-medium">OpenAI backup</h3>

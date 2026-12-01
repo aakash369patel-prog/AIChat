@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Services\AiChatService;
 use App\Services\UsageService;
+use App\Support\ImageCreationIntent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +28,6 @@ class MessageController extends Controller
         $validated = $request->validate([
             'content' => ['nullable', 'string', 'max:10000'],
             'mode' => ['sometimes', 'string', 'in:chat,image'],
-            'attachment' => [
-                'nullable',
-                'file',
-                'max:10240',
-                'mimes:jpeg,jpg,png,gif,webp,pdf',
-            ],
         ]);
 
         $content = trim($validated['content'] ?? '');
@@ -43,6 +38,19 @@ class MessageController extends Controller
             return response()->json([
                 'message' => 'Enter a message or attach a file.',
             ], 422);
+        }
+
+        if ($mode === 'chat' && $content !== '' && ImageCreationIntent::detects($content)) {
+            if (! $usage->canUseImage($request->user())) {
+                return response()->json([
+                    'message' => 'Image generation is available on Pro and Team plans only.',
+                    'code' => 'image_not_allowed',
+                    'usage' => $usage->summary($request->user()),
+                ], 403);
+            }
+
+            $mode = 'image';
+            $content = ImageCreationIntent::extractPrompt($content);
         }
 
         if ($mode === 'image' && ! $usage->canUseImage($request->user())) {
@@ -69,13 +77,6 @@ class MessageController extends Controller
         if ($hasAttachment) {
             $file = $request->file('attachment');
             $attachmentMime = $file->getMimeType() ?: 'application/octet-stream';
-
-            if ($mode === 'image' && ! Str::startsWith($attachmentMime, 'image/')) {
-                return response()->json([
-                    'message' => 'Create image mode accepts image attachments only.',
-                ], 422);
-            }
-
             $extension = $file->getClientOriginalExtension() ?: 'bin';
             $attachmentPath = 'attachments/'.Str::uuid().'.'.$extension;
             Storage::disk('public')->put($attachmentPath, file_get_contents($file->getRealPath()));
